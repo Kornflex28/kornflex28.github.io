@@ -347,6 +347,9 @@ a {
 .c-plaster-ochre { fill: var(--plaster-ochre); }
 .c-thatch { fill: var(--thatch); }
 .c-timber { fill: var(--timber); }
+
+// by night, the needles of the roofs stand out from the sky
+:root[data-theme="night"] .skyline .mast { stroke: color-mix(in oklab, var(--slate) 55%, var(--sky)); }
 .c-hedge { fill: var(--hedge); }
 .c-hedge-deep { fill: var(--hedge-deep); }
 .c-hedge-light { fill: var(--hedge-light); }
@@ -563,6 +566,16 @@ a {
 
   &.thin { stroke-width: 1.5; }
   &.fine { stroke-width: 1; }
+}
+
+// The castle's lines in three weights, so the eye goes to the column first: the column's edges,
+// then the buildings and the turrets, then their details and the shrubs
+.skyline .outline {
+  stroke-width: 1.6;
+
+  &.great { stroke-width: 2.4; }
+  &.thin { stroke-width: 1.1; }
+  &.fine { stroke-width: .75; }
 }
 
 // The fountains' water on the castle's terrace (skyline.js)

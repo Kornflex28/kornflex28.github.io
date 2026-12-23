@@ -316,7 +316,8 @@
     const cone = (x, yt, w, h, cls, needle) => {
         const cx = x + w / 2;
         add(`<path class="${cls} outline" data-shade="cyl" data-snow="-.3" data-eaves d="M${f(x - 3)} ${f(yt)} Q${f(cx)} ${f(yt - h * 0.3)} ${f(cx)} ${f(yt - h)} Q${f(cx)} ${f(yt - h * 0.3)} ${f(x + w + 3)} ${f(yt)} Z" />`);
-        add(`<line class="outline thin" x1="${f(cx)}" y1="${f(yt - h)}" x2="${f(cx)}" y2="${f(yt - h - needle)}" />`);
+        // (from well inside the roof's inked point: paler by night, it must not float over it)
+        add(`<line class="outline thin mast" x1="${f(cx)}" y1="${f(yt - h * 0.66)}" x2="${f(cx)}" y2="${f(yt - h - needle)}" />`);
         if (w >= 18) tips.push({ x: cx, y: yt - h - needle });
     };
 
@@ -324,7 +325,7 @@
         const cx = x + w / 2;
         const top = yt - w * 1.15;
         add(`<path class="${cls} outline" data-shade="sphere" data-snow=".45" data-eaves d="M${f(x - 2)} ${f(yt)} C${f(x - w * 0.2)} ${f(yt - w * 0.6)} ${f(cx)} ${f(yt - w * 0.7)} ${f(cx)} ${f(top)} C${f(cx)} ${f(yt - w * 0.7)} ${f(x + w * 1.2)} ${f(yt - w * 0.6)} ${f(x + w + 2)} ${f(yt)} Z" />`);
-        add(`<line class="outline thin" x1="${f(cx)}" y1="${f(top)}" x2="${f(cx)}" y2="${f(top - 6)}" />`);
+        add(`<line class="outline thin mast" x1="${f(cx)}" y1="${f(top)}" x2="${f(cx)}" y2="${f(top - 6)}" />`);
     };
 
     // An arched door, its sill at base
@@ -1691,8 +1692,8 @@
         // the great pale column, rising from the terrace to the top of the page
         on(COLUMN, () => {
             add(`<rect class="c-cream-deep" data-shade="cyl" id="castle-column" x="${colX}" y="0" width="${colW}" height="${tTop}" />`);
-            add(`<line class="outline thin" x1="${colX}" y1="0" x2="${colX}" y2="${tTop}" />`);
-            add(`<line class="outline thin" x1="${colX + colW}" y1="0" x2="${colX + colW}" y2="${tTop}" />`);
+            add(`<line class="outline great" x1="${colX}" y1="0" x2="${colX}" y2="${tTop}" />`);
+            add(`<line class="outline great" x1="${colX + colW}" y1="0" x2="${colX + colW}" y2="${tTop}" />`);
         });
 
         // the grand staircase down the front of the terrace, wherever it has room, away from the
