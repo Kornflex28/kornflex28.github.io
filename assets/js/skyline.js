@@ -28,6 +28,8 @@
     let seasonAsked = new URLSearchParams(location.search).get("season"), season = "summer";
     // Northern lights, by night, over one clear castle in four (?aurora=<kind> brings one)
     let auroraAsked = new URLSearchParams(location.search).get("aurora");
+    // The kind of clouds below the castle (?sea= brings one, see LOW)
+    let seaAsked = new URLSearchParams(location.search).get("sea");
     const SEASONS = ["winter", "spring", "summer", "autumn"];
     // Rain falls on about one castle in eight that has no snow (?weather=rain brings it), with
     // a rainbow on one in two of them by day; mist lies at dawn on one castle in three, and on
@@ -254,11 +256,11 @@
             return [x + w * rand(0.05, 0.95), y - (i % 3) * rand(7, 10), r, r * rand(0.5, 0.65)];
         }),
     };
-    // (its pieces, each its shape and its bounds, the base marked: drawn one by one, so each can
+    // (its pieces, each its shape, its bounds and how freely it moves: drawn one by one, so each can
     // move on its own as the cloud goes, below)
     const cloud = (x, y, w) => {
         const h = w * 0.14;
-        let parts = [[ellipse(x + w / 2, y, w / 2, h / 2), x, y - h / 2, x + w, y + h / 2, true]];
+        let parts = [[ellipse(x + w / 2, y, w / 2, h / 2), x, y - h / 2, x + w, y + h / 2, 0.35]];
         for (let i = 0, n = int(2, 3); i < n; i++) {
             const r = rand(0.12, 0.2) * w * 0.6, cy = y - r * 0.58, cx = x + w * rand(0.25, 0.75);
             parts.push([`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" />`, cx - r, cy - r, cx + r, cy + r]);
@@ -274,13 +276,17 @@
                     a, yb - t, b, ya + t];
             });
         } else if (kind !== "puff") {
-            parts = CLOUDS[kind](x, y, w).map(([cx, cy, rx, ry], k) => [ellipse(cx, cy, rx, ry), cx - rx, cy - ry, cx + rx, cy + ry, kind === "heap" && k === 0]);
+            parts = CLOUDS[kind](x, y, w).map(([cx, cy, rx, ry], k) => [ellipse(cx, cy, rx, ry), cx - rx, cy - ry, cx + rx, cy + ry, kind === "heap" && k === 0 ? 0.35 : 1]);
         }
         cloudState = state;
         state = kept;
+        return gathered(parts, kind === "wisps" ? `${tone} thin` : tone);
+    };
+    // a cloud as its pieces and the box they fill
+    const gathered = (parts, tone) => {
         const x0 = Math.min(...parts.map((p) => p[1])) - 2, y0 = Math.min(...parts.map((p) => p[2])) - 2;
         const x1 = Math.max(...parts.map((p) => p[3])) + 2, y1 = Math.max(...parts.map((p) => p[4])) + 2;
-        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, parts, tone: kind === "wisps" ? `${tone} thin` : tone };
+        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, parts, tone };
     };
 
     // A window; at night some are lit, their light spilling softly on the wall around them
@@ -1606,6 +1612,94 @@
         return html;
     };
 
+    // The clouds lying below the castle, alone above them, each castle under its own sky: none at
+    // all; a few clouds apart; flat sheets, one behind the other; a heaped sea; tall cumulus over
+    // a low sheet. Made of the same painted pieces as the clouds above, only wider and slower; those of a
+    // bank cross at one pace, evenly spread, so there are always some in sight. Their shapes come
+    // from draws of their own, so the castles stay as they were.
+    // (a heaped cloud, w wide on its flat base at y, its domes of radius r highest around its peak,
+    // or as many times wider as they are flat)
+    const mound = (x, y, w, r, flat = 1) => {
+        const n = Math.max(3, Math.round(w / r / flat / 1.5)), peak = rand(0.35, 0.65), parts = [[x + w / 2, y, w / 2, Math.max(5, r * 0.36)]];
+        for (let i = 0; i < n; i++) {
+            const u = 0.13 + 0.74 * (i + rand(0.3, 0.7)) / n, q = r * (1 - 0.9 * Math.abs(u - peak)) * rand(0.8, 1.1);
+            parts.push([x + w * u, y - q * rand(0.5, 0.75), q * flat, q * 0.92]);
+        }
+        return parts;
+    };
+    // (its pieces: its base, and its domes in two, every other one together, so few pictures move)
+    const lowCloud = (ovals, tone, pace, at) => {
+        const [base, ...domes] = ovals, halves = [0, 1].map((k) => domes.filter((_, i) => i % 2 === k)).filter((half) => half.length);
+        const ends = (half, k, side) => half.map((o) => o[k] + side * o[k + 2]);
+        return {
+            ...gathered([[base], ...halves].map((half, k) => [half.map((o) => ellipse(...o)).join(""),
+                Math.min(...ends(half, 0, -1)), Math.min(...ends(half, 1, -1)), Math.max(...ends(half, 0, 1)), Math.max(...ends(half, 1, 1)),
+                ...(k ? [0.2, 0.6] : [0.12, 0.35])]), tone), pace, at,
+        };
+    };
+    // n clouds evenly spread over one crossing
+    const bank = (n, pace, tone, shape) => Array.from({ length: n }, (_, i) => {
+        const at = (i + rand(0, 0.5)) / n, w = rand(...shape.w);
+        return lowCloud(shape.of(at * (W + w) - w, w), tone, pace, at);
+    });
+    const LOW = {
+        clear: () => [],
+        apart: () => [
+            ...bank(3, 420, "", { w: [130, 190], of: (x, w) => mound(x, rand(226, 236), w, rand(17, 23)) }),
+            ...bank(2, 300, "bright", { w: [190, 250], of: (x, w) => mound(x, rand(240, 248), w, rand(24, 31)) })],
+        sheets: () => [
+            ...bank(4, 460, "", { w: [260, 360], of: (x, w) => CLOUDS.streak(x, rand(216, 226), w) }),
+            ...bank(4, 320, "bright", { w: [340, 460], of: (x, w) => CLOUDS.streak(x, rand(236, 246), w) })],
+        heaped: () => [
+            ...bank(4, 460, "", { w: [270, 340], of: (x, w) => mound(x, rand(230, 236), w, rand(27, 34)) }),
+            ...bank(4, 340, "bright", { w: [290, 370], of: (x, w) => mound(x, rand(246, 252), w, rand(27, 35)) })],
+        towers: () => [
+            ...bank(2, 560, "", { w: [200, 260], of: (x, w) => [...mound(x, 236, w, 36), ...mound(x + w * 0.24, 206, w * 0.5, 34).slice(1)] }),
+            ...bank(4, 340, "bright", { w: [320, 430], of: (x, w) => CLOUDS.streak(x, rand(240, 247), w) })],
+    };
+    const lowClouds = (seed, tx1) => {
+        const kinds = raining || snowing ? ["sheets", "sheets", "heaped", "clear"] : ["clear", "clear", "clear", "apart", "apart", "apart", "sheets", "sheets", "heaped", "towers", "towers"];
+        const kept = state, kind = Object.hasOwn(LOW, seaAsked) ? seaAsked : kinds[mix(seed, 0x5851f42d) % kinds.length], swell = { sheets: 0.8, towers: 1.15 }[kind] ?? 1;
+        state = mix(seed, 0x2f7c1b35) | 0;
+        const low = LOW[kind](), end = [[950, 259, 150, 10], [845, 258, 17, 14], [868, 252, 21, 19], [893, 245, 25, 25], [922, 233, 36, 37], [968, 230, 39, 37],
+            [1008, 240, 32, 30], [1040, 251, 23, 20], [905, 262, 80, 8]].map((o) => o.map((v, i) => v + (i > 1 ? rand(-1, 3) : rand(-4, 4))))
+            // (all on one flat foot, as low or as tall as the clouds of its sky)
+            .map(([cx, , rx, ry]) => [cx, 273 - ry * swell, rx, ry * swell]);
+        // one dome more over a garden terrace too short to show anything but a scrap
+        if (tx1 > 800 && tx1 < 832) end.push([(tx1 + 899) / 2, 273 - 32 * swell, (921 - tx1) / 2, 32 * swell]);
+        state = kept;
+        // on wide screens the terrace goes off into a cloud of its own, in front of it (.moored)
+        svg.classList.toggle("into-cloud", kind !== "clear");
+        return {
+            behind: low.map((c) => ({ ...c, tone: `${c.tone} low` })), end: kind === "clear" ? null : lowCloud(end, "low bright"),
+            hides: (x, y) => kind !== "clear" && end.some(([cx, cy, rx, ry]) => Math.hypot((x - cx) / rx, (y - cy) / ry) < 1),
+        };
+    };
+
+    // a cloud's pieces, each painted once in a picture of its own, swelling and shifting a little
+    // at its own slow pace (--dx, --dy, --s), the base least and never lower: the cloud's
+    // outline changes as it goes, and only the pieces move, never painted again
+    const pct = (v, of) => `${(100 * v / of).toFixed(2)}%`;
+    const piecesOf = (c) => c.parts.map(([shape, x0, y0, x1, y1, reach = 1, rise = reach]) => {
+        const px = x0 - 1.5, py = y0 - 1.5, pw = x1 - x0 + 3, ph = y1 - y0 + 3, swing = (n) => f((Math.random() * 2 - 1) * n);
+        return `<svg viewBox="${f(px)} ${f(py)} ${f(pw)} ${f(ph)}" style="left: ${pct(px - c.x, c.w)}; top: ${pct(py - c.y, c.h)}; width: ${pct(pw, c.w)};`
+            + ` --dx: ${swing(12 * reach)}%; --dy: ${f(Math.random() * 18 * rise)}%; --s: ${((Math.random() * 2 - 1) * 0.16 * reach).toFixed(3)};`
+            + ` animation-duration: ${(14 + Math.random() * 12).toFixed(1)}s; animation-delay: -${(Math.random() * 26).toFixed(1)}s">`
+            + `<g class="cloud ${c.tone}" filter="url(#gouache)">${shape}</g></svg>`;
+    }).join("");
+    // each cloud crosses the whole drawing with the wind, from just off one edge to just off the
+    // other (--from, --to, in its own widths), at its own slow pace; a random start puts it anywhere
+    // on its way when the page opens (or, in a bank, in its place)
+    const drifting = (c) => {
+        const crossing = c.pace ?? (W + c.w) / (5 + Math.random() * 4), bobbing = 7 + Math.random() * 6, at = c.at ?? Math.random();
+        const leftward = document.documentElement.dataset.wind === "left", ends = [f(-100 * (c.x + c.w) / c.w), f(100 * (W - c.x) / c.w)];
+        if (leftward) ends.reverse();
+        return `<div class="drift" style="left: ${pct(c.x, W)}; top: ${pct(c.y, H)}; width: ${pct(c.w, W)}; aspect-ratio: ${f(c.w)} / ${f(c.h)};`
+            + ` --from: ${ends[0]}%; --to: ${ends[1]}%;`
+            + ` animation-duration: ${crossing.toFixed(0)}s, ${bobbing.toFixed(1)}s; animation-delay: -${((leftward ? 1 - at : at) * crossing).toFixed(0)}s, -${(Math.random() * bobbing).toFixed(1)}s">`
+            + `${piecesOf(c)}</div>`;
+    };
+
     // The northern lights (.aurora), of three kinds, each painted once and only faded and swayed:
     // - glow: the red glow low over the horizon that a great storm brings as far south as here;
     // - arc: a quiet, even green arc across the sky, red along its top;
@@ -1857,6 +1951,26 @@
             }
         });
 
+        // further on, what stands in the cloud at the end of the terrace is not shown where that cloud
+        // is, on wide screens: .in-cloud, round the parts drawn since one of them, layer by layer (a
+        // street lamp's glow lies in another than its post). share: how much of it, from its top, has
+        // to be clear of the cloud
+        const sea = lowClouds(seed, tx1), swallowed = (from, { x0, y0, x1, y1 }, share = 1) => {
+            const spots = Array.from({ length: 25 }, (_, i) => [x0 + (x1 - x0) * (i % 5) / 4, y0 + (y1 - y0) * share * Math.floor(i / 5) / 4]);
+            if (spots.filter(([x, y]) => sea.hides(x, y)).length < 4) return false;
+            const drawn = parts.slice(from);
+            for (const z of new Set(drawn.map((part) => part[0]))) {
+                const own = drawn.filter((part) => part[0] === z);
+                own[0][2] = `<g class="in-cloud">${own[0][2]}`;
+                own.at(-1)[2] += "</g>";
+            }
+            return true;
+        };
+        const plant = (draw) => {
+            const from = parts.length, b = use(draw());
+            if (!swallowed(from, b)) gardens.push(b);
+        };
+
         // When the terrace stops well short of the right edge, the castle goes on: either an
         // arched viaduct carrying the terrace out of the picture, towards the rest of the
         // kingdom, or a lower garden terrace reached by a short flight against the end wall
@@ -1879,7 +1993,9 @@
                         const x = rand(foot + 10, W - 20 - building.w);
                         if (!room(x - 10, building.w + 20, building.h)) continue;
                         use(box(x - 10, low - building.h, x + building.w + 10, low));
+                        const from = parts.length, flags = tips.length;
                         building.draw(x);
+                        if (swallowed(from, box(x, low - building.h, x + building.w, low))) tips.slice(flags).forEach((tip) => { tip.bare = true; });
                         break;
                     }
                 });
@@ -1890,7 +2006,7 @@
                         for (let tries = 0; tries < 30; tries++) {
                             const x = rand(foot + 8, W - 20 - shrub.w);
                             if (!room(x, shrub.w, shrub.h)) continue;
-                            gardens.push(use(shrub.draw(x)));
+                            plant(() => shrub.draw(x));
                             break;
                         }
                     }
@@ -2021,7 +2137,9 @@
                     const b = box(x - 6, tTop - piece.h, x + piece.w + 6, tTop);
                     if (!isFree(b)) continue;
                     use(b);
+                    const from = parts.length;
                     piece.draw(x, tTop);
+                    if (near) swallowed(from, box(x, tTop - piece.h, x + piece.w, tTop), 0.67);
                     return true;
                 }
                 return false;
@@ -2036,7 +2154,7 @@
                 const along = [TERRACE[0], TERRACE[1], TERRACE[3], TERRACE[4]].filter((make) => !stood.has(make));
                 along.push(
                     () => ({ w: 16, h: 64, draw: (x, b) => lamp(x + 8, b) }),
-                    ...shrubs.map((make) => () => { const s = make(); return { ...s, draw: (x) => gardens.push(s.draw(x)) }; }));
+                    ...shrubs.map((make) => () => { const s = make(); return { ...s, draw: (x) => plant(() => s.draw(x)) }; }));
                 for (let k = int(2, 4); k > 0; k--) {
                     const make = pick(along);
                     if (place(make(), tx1 + 12, W - 8, true) && TERRACE.includes(make)) along.splice(along.indexOf(make), 1);
@@ -2069,7 +2187,6 @@
             <radialGradient id="glow"><stop offset="0" class="glow" stop-opacity="0.7" /><stop offset="0.25" class="glow" stop-opacity="0.35" /><stop offset="1" class="glow" stop-opacity="0" /></radialGradient>
             <radialGradient id="window-light"><stop offset="0" class="glow" stop-opacity="0.85" /><stop offset="0.5" class="glow" stop-opacity="0.45" /><stop offset="1" class="glow" stop-opacity="0" /></radialGradient>
             <linearGradient id="lit" x2="0" y2="1">${stops([[0, "light", 0.32], [0.45, "light", 0], [0.5, "dark", 0], [1, "dark", 0.3]])}</linearGradient>`;
-        const pct = (v, of) => `${(100 * v / of).toFixed(2)}%`;
         // the sun where the moment puts it on each course, or, if something drawn (the column, a
         // turret, a tower, the terrace) stands in front of the middle of its disc, the nearest
         // place along the course, within 60°, where it shows at least in part (on a phone, never
@@ -2101,35 +2218,16 @@
                 : "";
             return `<circle${twinkle} cx="${f(Math.random() * W)}" cy="${f(Math.random() * H * 0.55)}" r="${f(0.5 + Math.random() * 0.7)}" />`;
         }).join("");
-        // each cloud crosses the whole sky with the wind, from just off one edge to just off the
-        // other (--from, --to, in its own widths), at its own slow pace; a random start puts it
-        // anywhere on its way when the page opens. The wind blows one way or the other, as each
-        // castle has it (its seed, apart from the drawing's draws); the pennants and the town's
-        // smoke go with it (data-wind)
+        // the wind blows one way or the other, as each castle has it (its seed, apart from the
+        // drawing's draws): the clouds cross with it, the pennants and the town's smoke go with it
+        // (data-wind)
         const leftward = (Math.imul(seed ^ 0x165667b1, 0x27d4eb2f) >>> 0) % 2 === 1;
         document.documentElement.dataset.wind = leftward ? "left" : "right";
         const auroraKind = AURORAS.includes(auroraAsked) ? auroraAsked : !raining && !snowing && lot(0x5bd1e995, 4) ? AURORAS[mix(seed, 0x7feb352d) % 3] : null;
         // the clouds take on the light of the aurora behind them (theme)
         if (auroraKind) document.documentElement.dataset.aurora = auroraKind;
         else delete document.documentElement.dataset.aurora;
-        clouds.innerHTML = `<svg class="stars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${stars}</svg>` + (auroraKind ? aurora(auroraKind) : "") + sun + sky.map((c) => {
-            const crossing = (W + c.w) / (5 + Math.random() * 4), bobbing = 7 + Math.random() * 6;
-            const [start, end] = [f(-100 * (c.x + c.w) / c.w), f(100 * (W - c.x) / c.w)];
-            // its pieces, each painted once in a picture of its own, swelling and shifting a little
-            // at its own slow pace (--dx, --dy, --s), the base least: the cloud's outline changes
-            // as it goes, and only the pieces move, never painted again
-            const pieces = c.parts.map(([shape, x0, y0, x1, y1, base]) => {
-                const px = x0 - 1.5, py = y0 - 1.5, pw = x1 - x0 + 3, ph = y1 - y0 + 3, reach = base ? 0.35 : 1, swing = (n) => f((Math.random() * 2 - 1) * n * reach);
-                return `<svg viewBox="${f(px)} ${f(py)} ${f(pw)} ${f(ph)}" style="left: ${pct(px - c.x, c.w)}; top: ${pct(py - c.y, c.h)}; width: ${pct(pw, c.w)};`
-                    + ` --dx: ${swing(12)}%; --dy: ${swing(18)}%; --s: ${((Math.random() * 2 - 1) * 0.16 * reach).toFixed(3)};`
-                    + ` animation-duration: ${(14 + Math.random() * 12).toFixed(1)}s; animation-delay: -${(Math.random() * 26).toFixed(1)}s">`
-                    + `<g class="cloud ${c.tone}" filter="url(#gouache)">${shape}</g></svg>`;
-            }).join("");
-            return `<div class="drift" style="left: ${pct(c.x, W)}; top: ${pct(c.y, H)}; width: ${pct(c.w, W)}; aspect-ratio: ${f(c.w)} / ${f(c.h)};`
-                + ` --from: ${leftward ? end : start}%; --to: ${leftward ? start : end}%;`
-                + ` animation-duration: ${crossing.toFixed(0)}s, ${bobbing.toFixed(1)}s; animation-delay: -${(Math.random() * crossing).toFixed(0)}s, -${(Math.random() * bobbing).toFixed(1)}s">`
-                + `${pieces}</div>`;
-        }).join("");
+        clouds.innerHTML = `<svg class="stars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${stars}</svg>` + (auroraKind ? aurora(auroraKind) : "") + sun + [...sky, ...sea.behind].map((c) => drifting(c)).join("");
         // after the rain, on one rainy castle in two, a rainbow behind it, on the side away from
         // the sun (by day only: .rainbow)
         if (raining && lot(0x68e31da4, 2)) {
@@ -2145,14 +2243,16 @@
         const highest = tips.filter((t) => t.y > 8).sort((a, b) => a.y - b.y).slice(0, 8);
         const flown = [];
         for (let k = Math.min(int(2, 4), highest.length); k > 0; k--) flown.push(highest.splice(int(0, highest.length - 1), 1)[0]);
-        pennants.innerHTML = flown.map((t) => `<svg class="pennant" viewBox="0 0 14 7" style="left: ${pct(t.x, W)}; top: ${pct(t.y, H)}; width: ${pct(14, W)}; animation-duration: ${(1.4 + Math.random()).toFixed(2)}s; animation-delay: -${(Math.random() * 2).toFixed(2)}s"><path class="${livery.roofs[2]} outline thin" filter="url(#gouache)" d="M0.5 0.5 L13 3.2 L0.5 6 Z" /></svg>`).join("")
+        pennants.innerHTML = flown.filter((t) => !t.bare).map((t) => `<svg class="pennant" viewBox="0 0 14 7" style="left: ${pct(t.x, W)}; top: ${pct(t.y, H)}; width: ${pct(14, W)}; animation-duration: ${(1.4 + Math.random()).toFixed(2)}s; animation-delay: -${(Math.random() * 2).toFixed(2)}s"><path class="${livery.roofs[2]} outline thin" filter="url(#gouache)" d="M0.5 0.5 L13 3.2 L0.5 6 Z" /></svg>`).join("")
             // at dusk and by night, a few fireflies over the gardens, drifting and glowing (.firefly)
             + gardens.sort(() => Math.random() - 0.5).slice(0, 4).map((g) => {
                 const x = g.x0 + Math.random() * (g.x1 - g.x0), y = g.y0 - 4 - Math.random() * 12;
                 const drift = (n) => `${((Math.random() - 0.5) * n).toFixed(0)}`;
                 return `<svg class="firefly" viewBox="-6 -6 12 12" style="left: ${pct(x - 6, W)}; top: ${pct(y - 6, H)}; width: ${pct(12, W)}; --dx: ${drift(260)}%; --dy: ${drift(160)}%; animation-duration: ${(5 + Math.random() * 5).toFixed(1)}s, ${(6 + Math.random() * 5).toFixed(1)}s; animation-delay: -${(Math.random() * 8).toFixed(1)}s, -${(Math.random() * 10).toFixed(1)}s">`
                     + '<circle r="6" fill="url(#firefly-glow)" /><circle class="firefly-core" r="0.9" /></svg>';
-            }).join("") + weatherOver("castle")
+            }).join("")
+            + (sea.end ? `<div class="drift moored" style="left: ${pct(sea.end.x, W)}; top: ${pct(sea.end.y, H)}; width: ${pct(sea.end.w, W)}; aspect-ratio: ${f(sea.end.w)} / ${f(sea.end.h)}">${piecesOf(sea.end)}</div>` : "")
+            + weatherOver("castle")
             // in autumn, a few leaves blown across the castle with the wind, tumbling (.fall)
             + (season === "autumn" ? Array.from({ length: 7 }, () => `<i class="fall" style="left: ${(Math.random() * 90).toFixed(1)}%; top: ${(5 + Math.random() * 55).toFixed(1)}%;`
                 + ` animation-duration: ${(8 + Math.random() * 8).toFixed(1)}s; animation-delay: -${(Math.random() * 16).toFixed(1)}s"><svg viewBox="-3 -2 6 4" style="animation-duration: ${(1.4 + Math.random() * 1.6).toFixed(1)}s">`
@@ -2425,7 +2525,7 @@
         const id = input.value.trim().toLowerCase();
         input.setAttribute("aria-invalid", String(!ID.test(id)));
         if (!ID.test(id)) return;
-        weatherAsked = seasonAsked = auroraAsked = null;
+        weatherAsked = seasonAsked = auroraAsked = seaAsked = null;
         show(id);
         history.replaceState(null, "", `?castle=${id}${location.hash}`);
     });

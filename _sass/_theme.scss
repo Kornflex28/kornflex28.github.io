@@ -467,6 +467,10 @@ a {
   &.warm { fill: var(--cloud-warm); }
   &.bright { fill: var(--cloud-bright); }
   &.thin { opacity: .7; }
+
+  // the low clouds in the moonlight, always lighter than the night behind them
+  :root[data-theme="night"] &.low { fill: color-mix(in oklab, var(--cloud-bright) 90%, var(--shade-light)); }
+  :root[data-theme="night"] &.low.bright { fill: color-mix(in oklab, var(--cloud-bright) 81%, var(--shade-light)); }
 }
 
 // The wind, blowing one way or the other as each castle has it (skyline.js): the clouds cross
