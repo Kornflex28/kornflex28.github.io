@@ -354,7 +354,8 @@
 
 // spring blossom on the shrubs (skyline.js), and autumn's leaves blown across the castle
 .blossom { fill: #ee9fb4; }
-.blossom.white { fill: #fbf3ee; }
+.blossom.white { fill: #f8d9df; }
+.blossom .heart { fill: #e8b64c; }
 :root[data-theme="night"] .blossom { fill: #8f8bb0; }
 
 // (each leaf tumbling in a box that is blown along: moved apart, the browser needs no page for it)

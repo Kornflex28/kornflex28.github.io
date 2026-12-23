@@ -963,11 +963,15 @@
                 (el.nextElementSibling?.classList.contains("shade") ? el.nextElementSibling : el).after(snow);
             });
         }
-        // Spring: blossom on the shrubs, a few pale flowers scattered over each (.blossom)
+        // Spring: blossom on the shrubs, a few pale five-petalled flowers scattered over each (.blossom)
         if (season === "spring") [...root.querySelectorAll('[data-snow][class*="c-hedge"]')].map((el) => [el, el.getBBox()]).forEach(([el, b]) => {
             const dots = Array.from({ length: 2 + Math.floor(b.width / 8) }, () => {
-                const a = Math.random() * 2 * Math.PI, d = Math.sqrt(Math.random()) * 0.38;
-                return `<circle cx="${f(b.x + b.width * (0.5 + d * Math.cos(a)))}" cy="${f(b.y + b.height * (0.5 + d * Math.sin(a)))}" r="${f(2 + Math.random() * 0.6)}" />`;
+                const p = svg.createSVGPoint(), turn = Math.random() * 6;
+                // (on a leaf, not in a gap: the tree is full of them)
+                for (let tries = 0; tries < 200 && (!tries || !el.isPointInFill(p)); tries++) [p.x, p.y] = [b.x + b.width * Math.random(), b.y + b.height * Math.random()];
+                const cx = p.x, cy = p.y;
+                return [0, 1, 2, 3, 4].map((k) => `<circle cx="${f(cx + 1.5 * Math.cos(turn + k * 1.257))}" cy="${f(cy + 1.5 * Math.sin(turn + k * 1.257))}" r="1" />`).join("")
+                    + `<circle class="heart" cx="${f(cx)}" cy="${f(cy)}" r=".8" />`;
             }).join("");
             (el.nextElementSibling?.classList.contains("shade") ? el.nextElementSibling : el)
                 .insertAdjacentHTML("afterend", `<g class="blossom${Math.random() < 0.5 ? " white" : ""}">${dots}</g>`);
