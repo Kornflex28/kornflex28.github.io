@@ -2835,8 +2835,8 @@
         + '<path class="c-red outline thin" d="M-2.8 4 H2.8 L5.1 15 Q0 17.8 -5.1 15 Z" />'
         + '<path class="outline fine" fill="none" d="M-2.8 15.5 V18.3 M0 16.3 V19 M2.8 15.5 V18.3" />'
         + '</g></svg></button>'
-        + '<label for="castle-id">castle id</label>'
-        + '<input id="castle-id" type="text" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="done" title="Type another ID to draw its castle" aria-label="Castle ID, type another to draw its castle">'
+        + '<label for="castle-id">castle = <i>f</i>&#8202;(</label>'
+        + '<input id="castle-id" type="text" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="done" title="Type another ID to draw its castle" aria-label="castle = f(id), type another ID to draw its castle">)'
         + `<button type="button" class="castle-tool" data-tool="copy" title="Copy a link to this castle" aria-label="Copy a link to this castle">${icon(ICONS.copy)}</button>`
         + '<span class="visually-hidden" role="status"></span>';
     const input = tag.querySelector("input");
