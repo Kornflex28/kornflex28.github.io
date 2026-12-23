@@ -2028,6 +2028,7 @@
         // side. Each grows inside a rounded area beside the column; a turret hangs either from the
         // column (its body overlapping the column's edge) or from a turret already hung, below,
         // above or beside it. Turrets may run off the top of the drawing, like the column.
+        const terraceTips = tips.slice();
         const ceiling = -70, floorY = tTop - 14;
         const turretBox = (t) => box(t.x - 4, t.yt - (t.onion ? t.w * 1.15 + 6 : t.roof + t.needle + 2), t.x + t.w + 4, t.yt + t.h + t.w * 0.55 + 4);
         const newTurret = (w) => {
@@ -2252,7 +2253,15 @@
         const highest = tips.filter((t) => t.y > 8).sort((a, b) => a.y - b.y).slice(0, 8);
         const flown = [];
         for (let k = Math.min(int(2, 4), highest.length); k > 0; k--) flown.push(highest.splice(int(0, highest.length - 1), 1)[0]);
+        // on one castle in two, a compass needle on a roof of the terrace, instead of its pennant,
+        // clear against the sky and where phones show it too, best not the station's: it swings to
+        // the north when the castle comes, its red end dipping, then quivers (.vane)
+        const vane = lot(0x4be98134, 2) && terraceTips.filter((t) => t.x < 715 && !turrets.some((o) => hits(turretBox(o), box(t.x - 14, t.y - 8, t.x + 14, t.y + 8)))).sort((a, b) => (a.x === DOCK) - (b.x === DOCK) || a.y - b.y)[0];
+        if (flown.includes(vane)) flown.splice(flown.indexOf(vane), 1);
         pennants.innerHTML = flown.filter((t) => !t.bare).map((t) => `<svg class="pennant" viewBox="0 0 14 7" style="left: ${pct(t.x, W)}; top: ${pct(t.y, H)}; width: ${pct(14, W)}; animation-duration: ${(1.4 + Math.random()).toFixed(2)}s; animation-delay: -${(Math.random() * 2).toFixed(2)}s"><path class="${livery.roofs[2]} outline thin" filter="url(#gouache)" d="M0.5 0.5 L13 3.2 L0.5 6 Z" /></svg>`).join("")
+            + (vane ? `<svg class="vane" viewBox="-14 -14 28 28" style="left: ${pct(vane.x - 14, W)}; top: ${pct(vane.y - 14, H)}; width: ${pct(28, W)}"><g filter="url(#gouache)">`
+                + '<path class="c-cream" d="M0 -2.4 L-16 0 L0 2.4 Z" /><path class="c-red" d="M0 -2.4 L16 0 L0 2.4 Z" /><path class="outline fine" fill="none" d="M-16 0 L0 -2.4 L16 0 L0 2.4 Z" />'
+                + '<circle r="1.2" fill="var(--line)" /></g></svg>' : "")
             // at dusk and by night, a few fireflies over the gardens, drifting and glowing (.firefly)
             + gardens.sort(() => Math.random() - 0.5).slice(0, 4).map((g) => {
                 const x = g.x0 + Math.random() * (g.x1 - g.x0), y = g.y0 - 4 - Math.random() * 12;

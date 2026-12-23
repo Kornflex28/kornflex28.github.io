@@ -515,6 +515,23 @@ a {
   100% { transform: translate(calc(var(--dx) * 0.000), calc(var(--dy) * 0.000)) scale(calc(1 + var(--s) * 0.000)); }
 }
 
+// (its last angle is the needle's own, .vane)
+@keyframes seek {
+  0% { rotate: -128deg; }
+  30% { rotate: 70deg; }
+  50% { rotate: -4deg; }
+  67% { rotate: 35deg; }
+  82% { rotate: 17deg; }
+}
+
+@keyframes quiver {
+  0%, 60%, 100% { transform: none; }
+  68% { transform: rotate(5deg); }
+  76% { transform: rotate(-4deg); }
+  84% { transform: rotate(2deg); }
+  92% { transform: rotate(-1deg); }
+}
+
 @keyframes flutter {
   from { transform: skewY(-4deg); }
   to { transform: skewY(7deg) scaleX(.88); }

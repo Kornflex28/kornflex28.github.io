@@ -324,6 +324,13 @@
     // flying the other way when the wind blows to the left
     :root[data-wind="left"] & { scale: -1 1; }
   }
+
+  // the compass needle on a roof (skyline.js), swinging to the north, then quivering
+  .vane {
+    rotate: 22deg;   // its north end down, as the Earth's field pulls it in Paris
+    // (two properties, and no delay: the browser then turns it on its own, the page left asleep)
+    animation: seek 3.2s ease-in-out, quiver 5s ease-in-out infinite;
+  }
 }
 
 // spring blossom on the shrubs (skyline.js), and autumn's leaves blown across the castle
