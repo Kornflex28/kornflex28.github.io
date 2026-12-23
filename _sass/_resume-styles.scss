@@ -203,7 +203,7 @@
   pointer-events: none;
 }
 
-:is(.pennants, .town > .weather) > :is(.rain, .mist, .eaves) {
+:is(.pennants, .town > .weather) > :is(.rain, .eaves) {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -265,23 +265,8 @@
   to { transform: translateY(600%) scaleY(1); opacity: 0; }
 }
 
-// banks of mist, drifting with the wind
-.mist i {
-  position: absolute;
-  aspect-ratio: 4 / 1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--mist), transparent);
-  animation: mist ease-in-out infinite alternate;
-  will-change: transform;
-}
-
 @keyframes rain {
   to { transform: translateY(var(--tile)); }
-}
-
-@keyframes mist {
-  from { transform: translateX(calc(var(--wind, 1) * -5%)); }
-  to { transform: translateX(calc(var(--wind, 1) * 8%)); }
 }
 
 .stars .twinkle {
@@ -461,7 +446,8 @@
     left: 0;
   }
 
-  // the page goes on past the drawing: the terrace fades into the haze on its right
+  // the page goes on past the drawing: the terrace fades into the haze on its right, the rain
+  // on both sides
   .skyline {
     mask-image: linear-gradient(90deg, #000 88%, transparent 99%);
 
@@ -470,6 +456,11 @@
 
     // (hidden, not taken out: the snow and the blossom on it are measured)
     .in-cloud { visibility: hidden; }
+  }
+
+  .rain {
+    mask-image: linear-gradient(transparent, #000 12%, #000 82%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 88%, transparent);
+    mask-composite: intersect;
   }
 }
 

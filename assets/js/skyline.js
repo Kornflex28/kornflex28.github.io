@@ -33,8 +33,8 @@
     const SEASONS = ["winter", "spring", "summer", "autumn"];
     // Rain falls on about one castle in eight that has no snow (?weather=rain brings it), with
     // a rainbow on one in two of them by day; mist lies at dawn on one castle in three, and on
-    // one rainy castle in two. All from the seed apart from the drawing's draws, as the snow
-    // (see weatherOver)
+    // one rainy castle in four, never under a rainbow. All from the seed apart from the drawing's
+    // draws, as the snow (see weatherOver)
     let raining = false, misty = false;
     // a number drawn from the seed and a salt, its bits well mixed (multiplying alone would leave
     // its last bits those of the seed), for the weather's lots
@@ -1602,12 +1602,10 @@
     };
     const weatherOver = (place) => {
         let html = raining ? `<div class="rain">${RAIN.map(rainSheet).join("")}</div>` : "";
-        if (misty) {
-            html += '<div class="mist">' + Array.from({ length: place === "town" ? 5 : 4 }, () => {
-                const w = 35 + Math.random() * 35, top = place === "town" ? 45 + Math.random() * 35 : 66 + Math.random() * 22;
-                return `<i style="left: ${(Math.random() * (100 - w / 2) - w / 4).toFixed(1)}%; top: ${top.toFixed(1)}%; width: ${w.toFixed(1)}%;`
-                    + ` animation-duration: ${(18 + Math.random() * 20).toFixed(1)}s; animation-delay: -${(Math.random() * 30).toFixed(1)}s"></i>`;
-            }).join("") + "</div>";
+        if (misty && place === "town") {
+            const kept = state;
+            html += mist(TH - 7).map((c) => drifting(c, TOP, TH - TOP, 100)).join("");
+            state = kept;
         }
         return html;
     };
@@ -1657,6 +1655,14 @@
             ...bank(2, 560, "", { w: [200, 260], of: (x, w) => [...mound(x, 236, w, 36), ...mound(x + w * 0.24, 206, w * 0.5, 34).slice(1)] }),
             ...bank(4, 340, "bright", { w: [320, 430], of: (x, w) => CLOUDS.streak(x, rand(240, 247), w) })],
     };
+    // in the rain, a ceiling of heavy cloud along the top of the sky, its domes hanging, in the
+    // place of the clouds of fine weather (the flat side of each above the picture)
+    const overhang = (x, y, w, r) => mound(x, -y, w, r).map(([cx, cy, rx, ry]) => [cx, -cy, rx, ry]);
+    const stormClouds = () => [
+        ...bank(4, 620, "storm far", { w: [330, 430], of: (x, w) => overhang(x, rand(-6, -1), w, rand(27, 33)) }),
+        ...bank(4, 440, "storm", { w: [340, 450], of: (x, w) => overhang(x, rand(-9, -4), w, rand(22, 29)) })];
+    // mist: low puffs of it going by in front of the foot of the walls, their base at y
+    const mist = (y) => bank(4, 400, "mist", { w: [150, 260], of: (x, w) => mound(x, y + rand(-2, 2), w, rand(10, 15), 2) });
     const lowClouds = (seed, tx1) => {
         const kinds = raining || snowing ? ["sheets", "sheets", "heaped", "clear"] : ["clear", "clear", "clear", "apart", "apart", "apart", "sheets", "sheets", "heaped", "towers", "towers"];
         const kept = state, kind = Object.hasOwn(LOW, seaAsked) ? seaAsked : kinds[mix(seed, 0x5851f42d) % kinds.length], swell = { sheets: 0.8, towers: 1.15 }[kind] ?? 1;
@@ -1667,11 +1673,12 @@
             .map(([cx, , rx, ry]) => [cx, 273 - ry * swell, rx, ry * swell]);
         // one dome more over a garden terrace too short to show anything but a scrap
         if (tx1 > 800 && tx1 < 832) end.push([(tx1 + 899) / 2, 273 - 32 * swell, (921 - tx1) / 2, 32 * swell]);
+        const above = raining ? stormClouds() : [], before = misty ? mist(H - 3) : [];
         state = kept;
         // on wide screens the terrace goes off into a cloud of its own, in front of it (.moored)
         svg.classList.toggle("into-cloud", kind !== "clear");
         return {
-            behind: low.map((c) => ({ ...c, tone: `${c.tone} low` })), end: kind === "clear" ? null : lowCloud(end, "low bright"),
+            behind: [...above, ...low.map((c) => ({ ...c, tone: `${c.tone} low` }))], before, end: kind === "clear" ? null : lowCloud(end, "low bright"),
             hides: (x, y) => kind !== "clear" && end.some(([cx, cy, rx, ry]) => Math.hypot((x - cx) / rx, (y - cy) / ry) < 1),
         };
     };
@@ -1687,14 +1694,15 @@
             + ` animation-duration: ${(14 + Math.random() * 12).toFixed(1)}s; animation-delay: -${(Math.random() * 26).toFixed(1)}s">`
             + `<g class="cloud ${c.tone}" filter="url(#gouache)">${shape}</g></svg>`;
     }).join("");
-    // each cloud crosses the whole drawing with the wind, from just off one edge to just off the
-    // other (--from, --to, in its own widths), at its own slow pace; a random start puts it anywhere
-    // on its way when the page opens (or, in a bank, in its place)
-    const drifting = (c) => {
+    // each cloud crosses the whole drawing (from top, height high) with the wind, from just off one
+    // edge to just off the other (--from, --to, in its own widths), at its own slow pace; a random
+    // start puts it anywhere on its way when the page opens (or, in a bank, in its place). One going by in
+    // front of the walls goes on past the edges, to fade away beside them, never over them.
+    const drifting = (c, top = 0, height = H, past = 0) => {
         const crossing = c.pace ?? (W + c.w) / (5 + Math.random() * 4), bobbing = 7 + Math.random() * 6, at = c.at ?? Math.random();
-        const leftward = document.documentElement.dataset.wind === "left", ends = [f(-100 * (c.x + c.w) / c.w), f(100 * (W - c.x) / c.w)];
+        const leftward = document.documentElement.dataset.wind === "left", ends = [f(-100 * (c.x + c.w + past) / c.w), f(100 * (W - c.x + past) / c.w)];
         if (leftward) ends.reverse();
-        return `<div class="drift" style="left: ${pct(c.x, W)}; top: ${pct(c.y, H)}; width: ${pct(c.w, W)}; aspect-ratio: ${f(c.w)} / ${f(c.h)};`
+        return `<div class="drift" style="left: ${pct(c.x, W)}; top: ${pct(c.y - top, height)}; width: ${pct(c.w, W)}; aspect-ratio: ${f(c.w)} / ${f(c.h)};`
             + ` --from: ${ends[0]}%; --to: ${ends[1]}%;`
             + ` animation-duration: ${crossing.toFixed(0)}s, ${bobbing.toFixed(1)}s; animation-delay: -${((leftward ? 1 - at : at) * crossing).toFixed(0)}s, -${(Math.random() * bobbing).toFixed(1)}s">`
             + `${piecesOf(c)}</div>`;
@@ -1750,7 +1758,8 @@
         const lot = (salt, n) => mix(seed, salt) % n === 0;
         snowing = weatherAsked === "snow" || (weatherAsked !== "rain" && (Math.imul(seed ^ 0x6b43a9b5, 0x9e3779b1) >>> 0) % 15 === 0 && (!live || seasonNow() === "winter"));
         raining = !snowing && (weatherAsked === "rain" || (!weatherAsked && lot(0x3c6ef372, 8)));
-        misty = (moment.name === "dawn" && lot(0x2b992ddf, 3)) || (raining && lot(0x1b873593, 2));
+        // (the last lot is the rainbow's: never both)
+        misty = (moment.name === "dawn" && lot(0x2b992ddf, 3)) || (raining && lot(0x1b873593, 2) && !lot(0x68e31da4, 2));
         season = snowing ? "winter" : SEASONS.includes(seasonAsked) ? seasonAsked : live ? seasonNow() : SEASONS[mix(seed, 0x4cf5ad43) % 4];
         document.documentElement.dataset.season = season;
         if (snowing || raining) document.documentElement.dataset.weather = snowing ? "snow" : "rain";
@@ -2227,7 +2236,7 @@
         // the clouds take on the light of the aurora behind them (theme)
         if (auroraKind) document.documentElement.dataset.aurora = auroraKind;
         else delete document.documentElement.dataset.aurora;
-        clouds.innerHTML = `<svg class="stars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${stars}</svg>` + (auroraKind ? aurora(auroraKind) : "") + sun + [...sky, ...sea.behind].map((c) => drifting(c)).join("");
+        clouds.innerHTML = `<svg class="stars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${stars}</svg>` + (auroraKind ? aurora(auroraKind) : "") + sun + [...(raining ? [] : sky), ...sea.behind].map((c) => drifting(c)).join("");
         // after the rain, on one rainy castle in two, a rainbow behind it, on the side away from
         // the sun (by day only: .rainbow)
         if (raining && lot(0x68e31da4, 2)) {
@@ -2251,6 +2260,7 @@
                 return `<svg class="firefly" viewBox="-6 -6 12 12" style="left: ${pct(x - 6, W)}; top: ${pct(y - 6, H)}; width: ${pct(12, W)}; --dx: ${drift(260)}%; --dy: ${drift(160)}%; animation-duration: ${(5 + Math.random() * 5).toFixed(1)}s, ${(6 + Math.random() * 5).toFixed(1)}s; animation-delay: -${(Math.random() * 8).toFixed(1)}s, -${(Math.random() * 10).toFixed(1)}s">`
                     + '<circle r="6" fill="url(#firefly-glow)" /><circle class="firefly-core" r="0.9" /></svg>';
             }).join("")
+            + sea.before.map((c) => drifting(c, 0, H, 100)).join("")
             + (sea.end ? `<div class="drift moored" style="left: ${pct(sea.end.x, W)}; top: ${pct(sea.end.y, H)}; width: ${pct(sea.end.w, W)}; aspect-ratio: ${f(sea.end.w)} / ${f(sea.end.h)}">${piecesOf(sea.end)}</div>` : "")
             + weatherOver("castle")
             // in autumn, a few leaves blown across the castle with the wind, tumbling (.fall)

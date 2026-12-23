@@ -394,6 +394,11 @@ a {
 }
 
 :root[data-weather="rain"]:not([data-theme="night"]) .sun { opacity: .3; }
+// (and by night the moon veiled, hardly a star)
+:root[data-weather="rain"][data-theme="night"] {
+  .sun { opacity: .35; }
+  .stars { opacity: .2; }
+}
 
 // at dawn, in the golden hour and at dusk, the overcast sky still takes a little of their
 // colours (skyline.js reads these too, for the sun's turn)
@@ -407,10 +412,6 @@ a {
   &[data-moment="golden"] { --sky: #c3c7d6; --sky-low: #e9ddc8; --sun: #f7e5c1; --light: #f7eee2; }
   &[data-moment="dusk"] { --sky: #b0b4c8; --sky-low: #e8cdc1; --sun: #f4d0b7; --light: #f3e7e2; }
 }
-
-// the mist's white, and by night its faint blue
-:root { --mist: rgb(250 248 243 / .85); }
-:root[data-theme="night"] { --mist: rgb(170 178 214 / .3); }
 
 // on the bare trees' branches, and on the elevator's cabin
 .snow-line {
@@ -468,9 +469,18 @@ a {
   &.bright { fill: var(--cloud-bright); }
   &.thin { opacity: .7; }
 
+  // the heavy clouds the rain falls from, and the mist (the lower town's in its shade)
+  &.storm { fill: color-mix(in oklab, var(--sky) 80%, color-mix(in oklab, var(--blue-deep), var(--plum))); }
+  &.storm.far { fill: color-mix(in oklab, var(--sky) 90%, color-mix(in oklab, var(--blue-deep), var(--plum))); }
+  &.mist { fill: color-mix(in oklab, var(--sky-low) 45%, var(--cloud-bright)); }
+  .town &.mist { fill: color-mix(in oklab, var(--paper) 55%, #fff); }
+
   // the low clouds in the moonlight, always lighter than the night behind them
   :root[data-theme="night"] &.low { fill: color-mix(in oklab, var(--cloud-bright) 90%, var(--shade-light)); }
   :root[data-theme="night"] &.low.bright { fill: color-mix(in oklab, var(--cloud-bright) 81%, var(--shade-light)); }
+  :root[data-theme="night"] &.storm { fill: color-mix(in oklab, var(--cloud-bright) 82%, var(--slate)); }
+  :root[data-theme="night"] &.storm.far { fill: color-mix(in oklab, var(--cloud-bright) 94%, var(--slate)); }
+  :root[data-theme="night"] &.mist { fill: color-mix(in oklab, var(--sand) 74%, var(--slate)); }
 }
 
 // The wind, blowing one way or the other as each castle has it (skyline.js): the clouds cross
