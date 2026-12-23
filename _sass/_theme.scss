@@ -348,7 +348,8 @@ a {
 .c-thatch { fill: var(--thatch); }
 .c-timber { fill: var(--timber); }
 
-// by night, the needles of the roofs stand out from the sky
+// by night, the trunk of the tree and the needles of the roofs stand out from the sky
+:root[data-theme="night"] .skyline .c-timber { fill: color-mix(in oklab, var(--timber) 45%, var(--terracotta)); }
 :root[data-theme="night"] .skyline .mast { stroke: color-mix(in oklab, var(--slate) 55%, var(--sky)); }
 .c-hedge { fill: var(--hedge); }
 .c-hedge-deep { fill: var(--hedge-deep); }
@@ -608,6 +609,11 @@ a {
   &.thin { stroke-width: 1.1; }
   &.fine { stroke-width: .75; }
 }
+
+.skyline .tree-edge { stroke-width: 1.8; }
+
+// The thin rhombs of the walls in Penrose's paving, a shade warmer than the stone
+.skyline .rhombs { fill: color-mix(in oklab, var(--sand) 80%, var(--terracotta)); }
 
 // The fountains' water on the castle's terrace (skyline.js)
 .skyline .jet {

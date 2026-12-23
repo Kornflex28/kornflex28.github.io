@@ -417,6 +417,94 @@
         return box(x, top, x + w, base);
     };
 
+    // A shrub clipped as a tree of Pythagoras, in a terracotta pot: on each square two more, on the
+    // sides of a right triangle, their areas adding up to its own; its angle from tree to tree
+    const pythagoras = (cx, base, side, angle) => {
+        const levels = Array.from({ length: 8 }, () => []), bounds = box(cx, base, cx, base);
+        const grow = (x, y, dx, dy, n) => {            // (x, y): a square's lower left corner, (dx, dy): its base
+            const [tx, ty] = [x + dy, y - dx], points = [[x, y], [x + dx, y + dy], [tx + dx, ty + dy], [tx, ty]];
+            levels[n].push(points);
+            points.forEach(([px, py]) => {
+                bounds.x0 = Math.min(bounds.x0, px);
+                bounds.x1 = Math.max(bounds.x1, px);
+                bounds.y0 = Math.min(bounds.y0, py);
+            });
+            if (n + 1 === levels.length) return;
+            const c = Math.cos(angle), s = Math.sin(angle), ax = c * (dx * c + dy * s), ay = c * (dy * c - dx * s);
+            grow(tx, ty, ax, ay, n + 1);
+            grow(tx + ax, ty + ay, dx - ax, dy - ay, n + 1);
+        };
+        grow(cx - side / 2, base - 5, side, 0, 0);
+        // (written out only for the place it stands in: dozens are tried)
+        const path = (squares) => squares.map((points) => `M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}Z`).join("");
+        const draw = () => {
+            add(`<path class="outline tree-edge" fill="none" d="${path(levels.flat())}" />`);
+            const tones = ["c-timber", "c-timber", "c-hedge-deep", "c-hedge", "c-hedge", "c-hedge-light", "c-hedge-light", "c-hedge-sage"];
+            // (snow on the last twigs only: on bigger squares it draws dice)
+            for (let n = 7; n >= 0; n--) add(`<path class="${tones[n]}"${n > 5 ? ' data-snow=".38"' : ""} d="${path(levels[n])}" />`);
+            // (the lines of its first squares, where the figure shows)
+            add(`<path class="outline fine" fill="none" d="${path(levels.slice(0, 4).flat())}" />`);
+            const w = side * 1.5;
+            add(`<path class="c-terracotta outline thin" d="M${f(cx - w / 2)} ${f(base - 6)} H${f(cx + w / 2)} L${f(cx + w / 2 - 1.2)} ${f(base)} H${f(cx - w / 2 + 1.2)} Z" />`);
+        };
+        return { bounds, draw };
+    };
+
+    // The spherical harmonics the Earth's magnetic field is written in, as statues on pedestals:
+    // each point of a sphere pushed out as far as the harmonic is strong there, red where it is
+    // positive, blue where it is negative. Every lobe is a body of its own, painted far to near.
+    // (each harmonic: its order m, its value at a height z = cos θ over a distance s = sin θ from
+    // the axis, the heights where it changes sign, and its size, all cut to one height)
+    const HARMONICS = [
+        { m: 0, value: (z) => z, zeros: [0], size: 13 },                                        // the dipole
+        { m: 0, value: (z) => 1.5 * z * z - 0.5, zeros: [0.577, -0.577], size: 13 },            // the quadrupole
+        { m: 0, value: (z) => 2.5 * z ** 3 - 1.5 * z, zeros: [0.775, 0, -0.775], size: 13 },    // the octupole
+        { m: 2, value: (z, s) => 2.6 * z * s * s, zeros: [0], size: 15 },                       // of degree 3 too, and order 2
+    ];
+    const PEDESTAL = 18;
+    const hull = (points) => {
+        const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const half = (list) => list.reduce((out, p) => {
+            while (out.length > 1 && (out.at(-1)[0] - out.at(-2)[0]) * (p[1] - out.at(-2)[1]) <= (out.at(-1)[1] - out.at(-2)[1]) * (p[0] - out.at(-2)[0])) out.pop();
+            return [...out, p];
+        }, []).slice(0, -1);
+        return [...half(sorted), ...half(sorted.reverse())];
+    };
+    // a smooth closed line round points: through the middles of the sides of their hull
+    const smooth = (points) => {
+        const all = hull(points), round = all.reduce((sum, p, i) => sum + Math.hypot(p[0] - all.at(i - 1)[0], p[1] - all.at(i - 1)[1]), 0) / 22;
+        const kept = all.reduce((out, p) => (out.length && Math.hypot(p[0] - out.at(-1)[0], p[1] - out.at(-1)[1]) < round ? out : [...out, p]), []);
+        const middle = (i) => kept[i].map((v, k) => (v + kept.at(i - 1)[k]) / 2);
+        return { points: kept, path: (at) => `M${at(middle(0))}${kept.map((p, i) => `Q${at(p)} ${at(middle((i + 1) % kept.length))}`).join("")}Z` };
+    };
+    const harmonic = (cx, base, { m, value, zeros, size }, turn) => {
+        const bands = [1, ...zeros, -1], sectors = m ? 2 * m : 1, lobes = [], tilt = 0.38;
+        for (let b = 0; b + 1 < bands.length; b++) {
+            for (let k = 0; k < sectors; k++) {
+                const points = [], [t0, t1] = [Math.acos(bands[b]), Math.acos(bands[b + 1])];
+                let depth = 0;
+                for (let i = 0; i <= 20; i++) {
+                    for (let j = 0; j <= 30; j++) {
+                        const t = t0 + (t1 - t0) * i / 20, a = ((k - 0.5 + j / 30) * 2 * Math.PI) / sectors;
+                        const r = size * Math.abs(value(Math.cos(t), Math.sin(t)) * Math.cos(m * a));
+                        const [x, y, z] = [r * Math.sin(t) * Math.cos(a + turn), r * Math.sin(t) * Math.sin(a + turn), r * Math.cos(t)];
+                        points.push([x, y * Math.sin(tilt) - z * Math.cos(tilt)]);
+                        depth += y * Math.cos(tilt) + z * Math.sin(tilt);
+                    }
+                }
+                const middle = Math.cos((t0 + t1) / 2);
+                lobes.push({ outline: smooth(points), depth, tone: value(middle, Math.sqrt(1 - middle * middle)) * (k % 2 ? -1 : 1) > 0 ? "c-red" : "c-blue-deep" });
+            }
+        }
+        const foot = Math.max(...lobes.flatMap((l) => l.outline.points.map((p) => p[1]))), cy = base - PEDESTAL - foot + 0.4;
+        add(`<rect class="c-cream outline thin" x="${f(cx - 8)}" y="${f(base - 3)}" width="16" height="3" />`);
+        add(`<rect class="c-cream outline thin" data-shade="cyl" x="${f(cx - 5.5)}" y="${f(base - PEDESTAL + 2)}" width="11" height="${PEDESTAL - 5}" />`);
+        add(`<rect class="c-cream outline thin" x="${f(cx - 7)}" y="${f(base - PEDESTAL)}" width="14" height="2" />`);
+        lobes.sort((a, b) => a.depth - b.depth).forEach(({ outline, tone }) => {
+            add(`<path class="${tone} outline thin" data-shade="sphere" d="${outline.path(([x, y]) => `${f(cx + x)} ${f(cy + y)}`)}" />`);
+        });
+    };
+
     // A white arcade with pointed arches and a hedge on top
     const arcade = (x, base, w, h) => {
         add(`<rect class="c-cream outline" data-shade="wall" x="${f(x)}" y="${f(base - h)}" width="${f(w)}" height="${f(h)}" />`);
@@ -554,8 +642,53 @@
         return d ? `<path class="snow outline thin" d="${d}" />` : "";
     };
 
+    // On some castles, the walls are laid in Penrose's rhombs, a paving that never repeats
+    // itself: ten triangles round a point, cut again and again in the golden ratio, only what
+    // falls on the walls kept. One paving for the whole castle, so it runs on from the terrace
+    // to the bridge. (paving: the thin rhombs, and all the joints; null when the walls are plain)
+    let paving = null;
+    const penrose = (seed, top) => {
+        const kept = state, golden = (1 + Math.sqrt(5)) / 2, R = 1000;
+        state = mix(seed, 0x1c6e4f8d) | 0;
+        const centre = [rand(350, 600), top + rand(-60, 100)], turn = rand(0, Math.PI);
+        state = kept;
+        const rim = (k) => [centre[0] + R * Math.cos(turn + k * Math.PI / 10), centre[1] + R * Math.sin(turn + k * Math.PI / 10)];
+        const between = (a, b) => [a[0] + (b[0] - a[0]) / golden, a[1] + (b[1] - a[1]) / golden];
+        const near = ([, ...p]) => p.some(([x]) => x > 0) && p.some(([x]) => x < W + 20) && p.some(([, y]) => y > top - 4) && p.some(([, y]) => y < H + 4);
+        let triangles = Array.from({ length: 10 }, (_, i) => (i % 2 ? [0, centre, rim(2 * i - 1), rim(2 * i + 1)] : [0, centre, rim(2 * i + 1), rim(2 * i - 1)]));
+        for (let n = 0; n < 9; n++) {
+            triangles = triangles.flatMap(([thick, a, b, c]) => {
+                if (!thick) {
+                    const p = between(a, b);
+                    return [[0, c, p, b], [1, p, c, a]];
+                }
+                const q = between(b, a), r = between(b, c);
+                return [[1, r, c, a], [1, q, r, b], [0, r, q, a]];
+            }).filter(near);
+        }
+        const at = ([x, y]) => `${f(x)} ${f(y)}`, joints = new Set();
+        let rhombs = "";
+        for (const [thick, a, b, c] of triangles) {
+            if (!thick) rhombs += `M${at(a)}L${at(b)}L${at(c)}Z`;
+            for (const side of [[a, b], [a, c]]) joints.add(side.map(at).sort().join("L"));
+        }
+        return { rhombs, joints: [...joints].map((side) => `M${side}`).join("") };
+    };
+    // a wall of outline d in that paving
+    const paved = (d) => {
+        const id = `paved-${parts.length}`;
+        add(`<clipPath id="${id}"><path clip-rule="evenodd" d="${d}" /></clipPath><path class="c-sand" fill-rule="evenodd" d="${d}" />`);
+        add(`<g clip-path="url(#${id})"><path class="rhombs" d="${paving.rhombs}" /><path class="joint" fill="none" d="${paving.joints}" /></g>`);
+        add(`<path class="outline" fill="none" data-shade="wall" fill-rule="evenodd" d="${d}" />`);
+    };
+
     // A stone wall with mortar joints, and, when it snows, snow along its top in places
     const terraceWall = (x0, x1, top) => {
+        if (paving) {
+            paved(`M${f(x0)} ${f(top)} H${f(x1)} V${H} H${f(x0)} Z`);
+            if (snowing) add(drifts(x0, x1, top));
+            return;
+        }
         add(`<rect class="c-sand outline" data-shade="wall" x="${f(x0)}" y="${f(top)}" width="${f(x1 - x0)}" height="${f(H - top)}" />`);
         let row = 0;
         for (let y = top + 11; y < H - 4; y += 11, row++) {
@@ -573,6 +706,10 @@
         let d = `M${f(x0)} ${f(top)} H${f(x1)} V${H} H${f(x0)} Z`;
         for (let x = x0 + pier; x < x1; x += span + pier) {
             d += ` M${f(x)} ${H} V${f(spring)} A${f(r)} ${f(r)} 0 0 1 ${f(x + 2 * r)} ${f(spring)} V${H} Z`;
+        }
+        if (paving) {
+            paved(d);
+            return;
         }
         add(`<path class="c-sand outline" data-shade="wall" fill-rule="evenodd" d="${d}" />`);
         add(`<line class="joint" x1="${f(x0)}" y1="${f(top + deck - 2)}" x2="${f(x1)}" y2="${f(top + deck - 2)}" />`);
@@ -617,6 +754,38 @@
         return box(x - 8, base - 64, x + 8, base);
     };
 
+    // A magnetic observatory (see draw): a round pavilion on a plain plinth, its dome in the
+    // roofs' colour, a spyglass through its open slit, and over it a probe held off at the end of
+    // a boom, as on the satellites that measure the Earth's field. (Its own draws are given back.)
+    const observatory = (x, base, w, top, tone) => {
+        const kept = state, cx = x + w / 2, r = w / 2 - 2.5, dir = chance(0.5) ? 1 : -1, foot = base - 6;
+        // a point of the dome, along a meridian (k: 0 the middle, 1 the edge) at a height (0 to 1)
+        const at = (k, up) => `${f(cx + dir * k * r * Math.sqrt(1 - up * up))} ${f(top - r * up)}`;
+        const meridian = (k, from, to) => Array.from({ length: 11 }, (_, i) => at(k, from + (to - from) * i / 10)).join(" L");
+        // the probe and its boom, stayed from the mast
+        const arm = top - r - 9, tip = cx - dir * w * 0.52, tail = cx + dir * w * 0.24;
+        add(`<path class="outline thin" fill="none" d="M${f(cx)} ${f(top - r)} V${f(arm - 5)} M${f(tip)} ${f(arm)} H${f(tail)}" />`);
+        add(`<path class="outline fine" fill="none" d="M${f(tip)} ${f(arm)} L${f(cx)} ${f(arm - 5)} L${f(tail)} ${f(arm)}" />`);
+        add(`<circle class="c-gold outline thin" data-shade="sphere" cx="${f(tip)}" cy="${f(arm)}" r="2.6" />`);
+        add(`<circle class="c-slate outline thin" cx="${f(tail)}" cy="${f(arm)}" r="1.5" />`);
+        // the dome, its ribs, its slit lit by night, the spyglass
+        add(`<path class="${tone} outline" data-shade="sphere" data-snow=".5" data-eaves d="M${f(cx - r)} ${f(top)} A${f(r)} ${f(r)} 0 0 1 ${f(cx + r)} ${f(top)} Z" />`);
+        add(`<path class="outline fine" fill="none" d="M${meridian(-0.72, 0, 1)} M${meridian(-0.26, 0, 1)} M${meridian(0.84, 0, 1)}" />`);
+        const [sx, sy] = [cx + dir * r * 0.36, top - r * 0.52];
+        add(`<ellipse class="window-glow" cx="${f(sx)}" cy="${f(sy)}" rx="9" ry="12" fill="url(#window-light)" />`);
+        add(`<path class="c-window outline thin" d="M${meridian(0.2, 0.05, 0.95)} L${meridian(0.62, 0.95, 0.05)} Z" />`);
+        add(`<g transform="translate(${f(sx)} ${f(sy + 1)}) scale(${dir} 1) rotate(-42)"><path class="c-gold outline thin" data-shade="lit" d="M-3 -1.6 H7 V-2.2 H14 V2.2 H7 V1.6 H-3 Z" /></g>`);
+        add(`<circle class="c-gold outline thin" cx="${f(cx)}" cy="${f(top - r - 0.6)}" r="1.9" />`);
+        // the drum with its door between two windows, on a plain plinth
+        towerBody("c-cream", x + 3, top + 3, w - 6, foot - top - 3);
+        add(`<rect class="c-cream outline thin" x="${f(x - 0.5)}" y="${f(top)}" width="${w + 1}" height="3.4" />`);
+        for (const side of [-1, 1]) window_(cx + side * w * 0.27, top + 10, 5, 3.4, 8);
+        add(`<path class="c-terracotta-deep outline thin" d="M${f(cx - 3.8)} ${f(foot)} V${f(foot - 10)} A3.8 3.8 0 0 1 ${f(cx + 3.8)} ${f(foot - 10)} V${f(foot)} Z" />`);
+        add(`<line class="outline fine" x1="${f(cx)}" y1="${f(foot)}" x2="${f(cx)}" y2="${f(foot - 13)}" />`);
+        add(`<rect class="c-cream outline thin" x="${f(x)}" y="${f(base - 6)}" width="${w}" height="6" />`);
+        state = kept;
+    };
+
     // Buildings standing on the terrace. Each gives its width w, its full height h above base
     // with its roof, and draws itself from its left edge x.
     const roofed = (x, top, w, domed, roof) => {
@@ -624,6 +793,7 @@
         else cone(x, top, w, roof, roofTone(false), 10);
     };
     const roofHeight = (w, domed, roof) => (domed ? w * 1.15 + 6 : roof + 12);
+    const belvederes = [];                              // where they stand, and their parts
     const BUILDINGS = [
         // a plain tower with windows
         (base) => {
@@ -663,6 +833,7 @@
             return {
                 w, h: 8 + ch + (domed ? w * 1.15 + 6 : dome + 10), draw: (x) => {
                     const top = base - 8 - ch, n = w > 36 ? 4 : 3;
+                    const first = parts.length;
                     add(`<rect class="c-cream outline thin" x="${f(x)}" y="${f(base - 4)}" width="${w}" height="4" />`);
                     for (let i = 0; i < n; i++) {
                         add(`<rect class="c-cream outline thin" x="${f(x + 3 + i * (w - 9) / (n - 1))}" y="${f(top + 4)}" width="3" height="${ch}" />`);
@@ -673,6 +844,7 @@
                         add(`<path class="${roofTone(true)} outline" data-shade="sphere" data-snow=".5" data-eaves d="M${f(x)} ${f(top)} Q${f(x)} ${f(top - dome)} ${f(x + w / 2)} ${f(top - dome)} Q${f(x + w)} ${f(top - dome)} ${f(x + w)} ${f(top)} Z" />`);
                         add(`<line class="outline thin" x1="${f(x + w / 2)}" y1="${f(top - dome)}" x2="${f(x + w / 2)}" y2="${f(top - dome - 8)}" />`);
                     }
+                    belvederes.push({ x, w, top, base, drawn: parts.slice(first) });
                 },
             };
         },
@@ -741,7 +913,8 @@
 
     // The finishing passes on a drawing: lines redrawn freehand, then the volume
     const finish = (root) => {
-        root.querySelectorAll("g path").forEach((p) => p.setAttribute("d", freehand(p.getAttribute("d"))));
+        // (not the paving: its lines are too short to show a bow)
+        root.querySelectorAll("g path:not(.rhombs, .joint)").forEach((p) => p.setAttribute("d", freehand(p.getAttribute("d"))));
         root.querySelectorAll("g line").forEach((l) => {
             const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map((a) => +l.getAttribute(a));
             asPath(l, freehand(`M${x1} ${y1} L${x2} ${y2}`));
@@ -783,7 +956,7 @@
                 clip.innerHTML = `<path d="${d} L${f(x0)} ${f(edge)} Z" />`;
                 root.append(clip);
                 const snow = el.cloneNode();
-                snow.setAttribute("class", "snow outline");
+                snow.setAttribute("class", el.classList.contains("outline") ? "snow outline" : "snow");
                 snow.setAttribute("clip-path", `url(#${clip.id})`);
                 ["data-shade", "data-snow", "data-eaves", "id"].forEach((a) => snow.removeAttribute(a));
                 (el.nextElementSibling?.classList.contains("shade") ? el.nextElementSibling : el).after(snow);
@@ -1771,6 +1944,7 @@
         used.length = 0;
         tips.length = 0;
         livery = { ...PALETTES[mix(seed, 0x61c88647) % PALETTES.length], seed, drawn: 0, odd: 1 + mix(seed, 0x1f123bb5) % 7 };
+        belvederes.length = 0;
 
         // The column stands in the core, well clear of the station; the terrace runs from the
         // station to past it
@@ -1821,6 +1995,13 @@
             if (!usual) state = kept;
         });
 
+        // its curiosities, on two castles in three, never all at once: the geophysicist's (the
+        // observatory, the harmonics, which often go together) or the geometer's (the tree of
+        // Pythagoras, Penrose's paving)
+        const curious = { observatory: lot(0x10a20ca2, 4) };
+        curious.harmonics = lot(0xfe82a273, curious.observatory ? 2 : 6);
+        curious.tree = !curious.harmonics && lot(0xf19eebcd, 3);
+        paving = !curious.harmonics && lot(0x1e554457, 4) ? penrose(seed, tTop) : null;
         on(WALL, () => terraceWall(tx0, tx1, tTop));
 
         // Escher-like flights on the face of the column: one climbs from the terrace to a ledge
@@ -1927,12 +2108,14 @@
 
         // an empty place on the terrace, where a clock stood once: the shrubs and the turrets kept
         // clear of it, and still do, so each castle stays the one its seed has always given
-        const kept = state;
+        // (soft: what a tree of Pythagoras may stand on, below: this place, and the shrubs with
+        // their parts of the drawing)
+        const soft = new Map(), kept = state;
         state = (seed ^ 0x1b873593) | 0;
         for (const [x0, x1] of [[colX + colW + 40, Math.min(tx1 - 6, 730)], [tx0 + 20, colX - 40]]) {
             const b = Array.from({ length: 30 }, () => rand(x0 + 20, x1 - 20)).map((x) => box(x - 20, tTop - 104, x + 20, tTop)).find((b) => b.x0 >= x0 && b.x1 <= x1 && isFree(b));
             if (b) {
-                use(b);
+                soft.set(use(b), []);
                 break;
             }
         }
@@ -1954,7 +2137,9 @@
                     const x = rand(tx0 + 6, tx1 - 6 - shrub.w);
                     if (opening && x + shrub.w > opening[0] - 3 && x < opening[1] + 3) continue;
                     if (!isFree(box(x - 3, tTop - shrub.h, x + shrub.w + 3, tTop))) continue;
-                    gardens.push(use(shrub.draw(x)));
+                    const from = parts.length, b = use(shrub.draw(x));
+                    gardens.push(b);
+                    soft.set(b, parts.slice(from));
                     break;
                 }
             }
@@ -2172,6 +2357,59 @@
             }
             state = kept;
         });
+
+        // the observatory, once all the rest stands: anywhere there is room for it on the terrace,
+        // or in the place of a belvedere
+        if (curious.observatory) {
+            const kept = state;
+            state = mix(seed, 0x3c79ac49) | 0;
+            const w = int(32, 40), high = int(29, 35), spots = [];
+            for (let i = 0; i < 60 && spots.length < 3; i++) {
+                const x = rand(tx0 + 50, Math.min(tx1 - 10, 715) - w), b = box(x - 12, tTop - high - w, x + w + 12, tTop);
+                if (isFree(b) && !turrets.some((t) => hits(turretBox(t), b)) && (!opening || x + w + 8 < opening[0] || x - 8 > opening[1])) spots.push({ x, w, top: tTop - high, base: tTop });
+            }
+            const spot = pick([...spots, ...belvederes.filter((b) => b.x + b.w < 720)]);
+            if (spot) {
+                if (spot.drawn) spot.drawn.forEach((part) => { part[2] = ""; });
+                else use(box(spot.x - 4, spot.top - w, spot.x + w + 4, tTop));
+                on(BACK, () => observatory(spot.x, spot.base, spot.w, spot.top, pick(livery.roofs.slice(0, 2))));
+            }
+            state = kept;
+        }
+
+        // a tree of Pythagoras, or a row of harmonics (curious), where phones show them too, in the
+        // place of the shrubs they would hide if there is no other
+        if (curious.tree || curious.harmonics) {
+            const kept = state, hard = used.filter((b) => !soft.has(b)).concat(turrets.map(turretBox), opening ? [box(opening[0] - 3, 0, opening[1] + 3, H)] : []);
+            state = mix(seed, 0x3b1f7a55) | 0;
+            const tree = (side) => {
+                const { bounds, draw } = pythagoras(rand(tx0 + 80, Math.min(tx1, 715) - 25), tTop, side * rand(0.9, 1.1), Math.PI / 4 + (chance(0.5) ? 1 : -1) * rand(0.04, 0.17));
+                return { b: box(bounds.x0 - 2, bounds.y0 - 2, bounds.x1 + 2, bounds.y1), draw };
+            };
+            // always the dipole first, then the next degrees in their order, 1, 2, 3 (or, where only
+            // two fit, 1 and 3, the first two of the dipole's own family)
+            const row = (n) => {
+                const step = 30, x = rand(tx0 + 60, Math.min(tx1, 715) - n * step), turn = rand(0.4, 0.75), last = pick([3, 3, 3, 2]), shown = n > 2 ? [0, 1, last] : [0, last];
+                return { b: box(x, tTop - PEDESTAL - 31, x + n * step, tTop), draw: () => shown.forEach((k, j) => harmonic(x + (j + 0.5) * step, tTop, HARMONICS[k], turn)) };
+            };
+            // the biggest that finds a place, first between the shrubs, then instead of some
+            const sizes = curious.harmonics ? [3, 2] : [12, 9.5, 7.5], tries = 40;
+            for (let i = 0; i < 2 * tries * sizes.length; i++) {
+                const size = sizes[Math.floor(i / (2 * tries))], clearing = i % (2 * tries) >= tries, { b, draw } = curious.harmonics ? row(size) : tree(size);
+                if (b.x1 > Math.min(tx1 - 4, 718) || hard.some((o) => hits(o, b)) || (!clearing && !isFree(b))) continue;
+                // an empty place around it
+                soft.forEach((drawn, o) => {
+                    if (!hits(o, box(b.x0 - 16, b.y0, b.x1 + 16, b.y1))) return;
+                    drawn.forEach((part) => { part[2] = ""; });
+                    if (gardens.includes(o)) gardens.splice(gardens.indexOf(o), 1);
+                });
+                use(b);
+                if (curious.tree) gardens.push(b);
+                on(SHRUBS, draw);
+                break;
+            }
+            state = kept;
+        }
 
         on(GROUND, () => add(`<line class="outline" x1="0" y1="${H - 1}" x2="${W}" y2="${H - 1}" />`));
 
