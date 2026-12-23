@@ -2182,9 +2182,9 @@
                     + '<circle r="6" fill="url(#firefly-glow)" /><circle class="firefly-core" r="0.9" /></svg>';
             }).join("") + weatherOver("castle")
             // in autumn, a few leaves blown across the castle with the wind, tumbling (.fall)
-            + (season === "autumn" ? Array.from({ length: 7 }, () => `<svg class="fall" viewBox="-3 -2 6 4" style="left: ${(Math.random() * 90).toFixed(1)}%; top: ${(5 + Math.random() * 55).toFixed(1)}%; width: 1.2%;`
-                + ` animation-duration: ${(8 + Math.random() * 8).toFixed(1)}s, ${(1.4 + Math.random() * 1.6).toFixed(1)}s; animation-delay: -${(Math.random() * 16).toFixed(1)}s, 0s">`
-                + `<path class="${["c-hedge-light", "c-hedge-sage", "c-hedge-olive"][Math.floor(Math.random() * 3)]}" d="M-3 0 Q0 -2.2 3 0 Q0 2.2 -3 0 Z" /></svg>`).join("") : "")
+            + (season === "autumn" ? Array.from({ length: 7 }, () => `<i class="fall" style="left: ${(Math.random() * 90).toFixed(1)}%; top: ${(5 + Math.random() * 55).toFixed(1)}%;`
+                + ` animation-duration: ${(8 + Math.random() * 8).toFixed(1)}s; animation-delay: -${(Math.random() * 16).toFixed(1)}s"><svg viewBox="-3 -2 6 4" style="animation-duration: ${(1.4 + Math.random() * 1.6).toFixed(1)}s">`
+                + `<path class="${["c-hedge-light", "c-hedge-sage", "c-hedge-olive"][Math.floor(Math.random() * 3)]}" d="M-3 0 Q0 -2.2 3 0 Q0 2.2 -3 0 Z" /></svg></i>`).join("") : "")
             + (clockAt ? clockHands(`left: ${pct(clockAt.x - clockAt.r, W)}; top: ${pct(clockAt.y - clockAt.r, H)}; width: ${pct(2 * clockAt.r, W)}`, clockAt.r) : "");
         svg.innerHTML = `<defs>${shading}<filter id="gouache" x="0" y="0" width="100%" height="100%">
             <feTurbulence type="fractalNoise" baseFrequency="0.7 0.35" numOctaves="3" seed="${seed % 1000}" result="fine" />
