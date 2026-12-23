@@ -56,6 +56,8 @@
   --green: #7d9e6e;
   --gold: #d8ad45;
   --blue-deep: #44609a;
+  --verdigris: #6fa79a;
+  --plum: #7d5c80;
   --sand: #ead6b0;
   --plaster: #d9d3c9;
   --plaster-ochre: #e2c99c;
@@ -121,6 +123,8 @@
   --green: #4f6b5a;
   --gold: #b48a3a;
   --blue-deep: #34497f;
+  --verdigris: #43736f;
+  --plum: #5c4470;
   --sand: #4a4f7d;
   --plaster: #34417c;
   --plaster-ochre: #434779;
@@ -336,6 +340,8 @@ a {
 .c-green { fill: var(--green); }
 .c-gold { fill: var(--gold); }
 .c-blue-deep { fill: var(--blue-deep); }
+.c-verdigris { fill: var(--verdigris); }
+.c-plum { fill: var(--plum); }
 .c-sand { fill: var(--sand); }
 .c-plaster { fill: var(--plaster); }
 .c-plaster-ochre { fill: var(--plaster-ochre); }

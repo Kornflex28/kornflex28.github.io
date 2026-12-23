@@ -72,11 +72,33 @@
     const add = (s) => parts.push([layer, parts.length, s]);
     const on = (z, draw) => { const previous = layer; layer = z; draw(); layer = previous; };
 
-    const ROOFS = ["c-blue", "c-blue", "c-blue", "c-blue-deep", "c-blue-deep", "c-red", "c-gold", "c-green"];
-    const DOMES = ["c-gold", "c-gold", "c-rose", "c-green", "c-blue"];
-    const WALLS = ["c-cream", "c-cream", "c-cream", "c-cream", "c-sand", "c-sand", "c-rose"];
-    const STEPS = ["c-cream", "c-cream", "c-sand", "c-rose", "c-terracotta"];
-    const FLAGS = ["c-red", "c-red", "c-gold", "c-blue-deep"];
+    // Each castle keeps to one of these. For its roofs: the colour of most of the pointed ones, the
+    // one of most domes, and a last one for a single roof and the pennants. For its walls: the
+    // usual one, a second, and a rare one, all three going with those roofs. And its flights of
+    // coloured steps.
+    const PALETTES = [
+        { roofs: ["c-blue-deep", "c-gold", "c-red"], walls: ["c-cream", "c-sand", "c-rose"], steps: "c-rose" },
+        { roofs: ["c-blue", "c-blue-deep", "c-gold"], walls: ["c-cream", "c-plaster", "c-rose"], steps: "c-rose" },
+        { roofs: ["c-red", "c-gold", "c-blue-deep"], walls: ["c-cream", "c-sand", "c-sand"], steps: "c-terracotta" },
+        { roofs: ["c-red", "c-slate", "c-gold"], walls: ["c-cream", "c-plaster", "c-plaster"], steps: "c-terracotta" },
+        { roofs: ["c-green", "c-gold", "c-red"], walls: ["c-cream", "c-sand", "c-plaster-ochre"], steps: "c-terracotta" },
+        { roofs: ["c-green", "c-blue-deep", "c-rose"], walls: ["c-cream", "c-plaster", "c-cream"], steps: "c-sand" },
+        { roofs: ["c-gold", "c-terracotta-deep", "c-blue-deep"], walls: ["c-cream", "c-plaster", "c-plaster"], steps: "c-terracotta" },
+        { roofs: ["c-terracotta", "c-verdigris", "c-gold"], walls: ["c-cream", "c-sand", "c-cream"], steps: "c-terracotta" },
+        { roofs: ["c-rose", "c-plum", "c-gold"], walls: ["c-cream", "c-plaster", "c-cream"], steps: "c-rose" },
+        { roofs: ["c-plum", "c-gold", "c-verdigris"], walls: ["c-cream", "c-sand", "c-rose"], steps: "c-rose" },
+        { roofs: ["c-verdigris", "c-terracotta-deep", "c-gold"], walls: ["c-cream", "c-sand", "c-plaster-ochre"], steps: "c-terracotta" },
+        { roofs: ["c-slate", "c-rose", "c-gold"], walls: ["c-cream", "c-plaster", "c-rose"], steps: "c-rose" },
+    ];
+    let livery = null;                                  // the castle's palette, its seed, its roofs so far
+    const roofTone = (domed) => {
+        random();                                       // (the draw a roof always took, so the castles keep their shapes)
+        const n = livery.drawn++, [most, domes, one] = livery.roofs;
+        if (n === livery.odd) return one;
+        return (n === 0 || mix(livery.seed, 0x2545f491 + n) % 6 > 0) === (domed && n > 0) ? domes : most;
+    };
+    const wallTone = () => livery.walls[pick([0, 0, 0, 0, 1, 1, 2])];
+    const stepTone = () => pick(["c-cream", "c-cream", "c-sand", livery.steps, livery.steps]);
 
     // The sun's course across the sky, an ellipse (its middle, then its two radii) over the whole
     // drawing, another over its middle alone, which is all a phone shows, and a flat one in the
@@ -568,12 +590,12 @@
     const PULLEY = 46, PULLEY_R = 2.5;                  // its pulley's height above the floor, its radius
     const pavilion = (cx, base) => {
         const x0 = cx - PAVILION, w = 2 * PAVILION, top = base - 60, r = 16, spring = base - 34;
-        add(`<path class="${pick(WALLS)} outline" data-shade="cyl" fill-rule="evenodd" d="M${x0} ${base} V${top} H${x0 + w} V${base} Z M${cx - r} ${base} V${spring} A${r} ${r} 0 0 1 ${cx + r} ${spring} V${base} Z" />`);
+        add(`<path class="${wallTone()} outline" data-shade="cyl" fill-rule="evenodd" d="M${x0} ${base} V${top} H${x0 + w} V${base} Z M${cx - r} ${base} V${spring} A${r} ${r} 0 0 1 ${cx + r} ${spring} V${base} Z" />`);
         eave(x0, top, w);
         add(`<circle class="c-gold outline thin" cx="${cx}" cy="${base - PULLEY}" r="${PULLEY_R}" />`);
         const domed = chance(0.3), roof = w * rand(0.8, 1.2);
-        if (domed) onion(x0, top, w, pick(DOMES));
-        else cone(x0, top, w, roof, pick(ROOFS), 10);
+        if (domed) onion(x0, top, w, roofTone(true));
+        else cone(x0, top, w, roof, roofTone(false), 10);
         return box(x0 - 4, top - (domed ? w * 1.15 + 6 : roof + 12), x0 + w + 4, base);
     };
 
@@ -591,8 +613,8 @@
     // Buildings standing on the terrace. Each gives its width w, its full height h above base
     // with its roof, and draws itself from its left edge x.
     const roofed = (x, top, w, domed, roof) => {
-        if (domed) onion(x, top, w, pick(DOMES));
-        else cone(x, top, w, roof, pick(ROOFS), 10);
+        if (domed) onion(x, top, w, roofTone(true));
+        else cone(x, top, w, roof, roofTone(false), 10);
     };
     const roofHeight = (w, domed, roof) => (domed ? w * 1.15 + 6 : roof + 12);
     const BUILDINGS = [
@@ -601,7 +623,7 @@
             const w = int(24, 36), body = int(50, 90), domed = chance(0.3), roof = w * rand(1.3, 2.2);
             return {
                 w, h: body + roofHeight(w, domed, roof), draw: (x) => {
-                    towerBody(pick(WALLS), x, base - body, w, body);
+                    towerBody(wallTone(), x, base - body, w, body);
                     windows(x, base - body, w, body - 10);
                     roofed(x, base - body, w, domed, roof);
                 },
@@ -611,7 +633,7 @@
         (base) => {
             const w1 = int(20, 28), w2 = int(20, 28), gap = int(26, 44), b1 = int(60, 100), b2 = int(60, 100);
             const d1 = chance(0.3), d2 = chance(0.3), r1 = w1 * rand(1.3, 2), r2 = w2 * rand(1.3, 2);
-            const deck = base - Math.min(b1, b2) + int(14, 24), wall = pick(WALLS);
+            const deck = base - Math.min(b1, b2) + int(14, 24), wall = wallTone();
             return {
                 w: w1 + gap + w2, h: Math.max(b1 + roofHeight(w1, d1, r1), b2 + roofHeight(w2, d2, r2)), draw: (x) => {
                     const x2 = x + w1 + gap, a = x + w1, mid = (a + x2) / 2;
@@ -639,9 +661,9 @@
                         add(`<rect class="c-cream outline thin" x="${f(x + 3 + i * (w - 9) / (n - 1))}" y="${f(top + 4)}" width="3" height="${ch}" />`);
                     }
                     add(`<rect class="c-cream outline" x="${f(x - 2)}" y="${f(top)}" width="${w + 4}" height="4" />`);
-                    if (domed) onion(x, top, w, pick(DOMES));
+                    if (domed) onion(x, top, w, roofTone(true));
                     else {
-                        add(`<path class="${pick(DOMES)} outline" data-shade="sphere" data-snow=".5" data-eaves d="M${f(x)} ${f(top)} Q${f(x)} ${f(top - dome)} ${f(x + w / 2)} ${f(top - dome)} Q${f(x + w)} ${f(top - dome)} ${f(x + w)} ${f(top)} Z" />`);
+                        add(`<path class="${roofTone(true)} outline" data-shade="sphere" data-snow=".5" data-eaves d="M${f(x)} ${f(top)} Q${f(x)} ${f(top - dome)} ${f(x + w / 2)} ${f(top - dome)} Q${f(x + w)} ${f(top - dome)} ${f(x + w)} ${f(top)} Z" />`);
                         add(`<line class="outline thin" x1="${f(x + w / 2)}" y1="${f(top - dome)}" x2="${f(x + w / 2)}" y2="${f(top - dome - 8)}" />`);
                     }
                 },
@@ -653,7 +675,7 @@
             return {
                 w: w + 8, h: body + roof + 14, draw: (x) => {
                     const tx = x + 4, top = base - body, bal = top + int(16, 24);
-                    towerBody(pick(WALLS), tx, top, w, body);
+                    towerBody(wallTone(), tx, top, w, body);
                     window_(tx + w / 2, top + 5);
                     windows(tx, bal + 4, w, body - (bal - top) - 8);
                     add('<g class="outline thin">');
@@ -661,7 +683,7 @@
                     add(`<line x1="${f(x)}" y1="${f(bal - 6)}" x2="${f(x + w + 8)}" y2="${f(bal - 6)}" />`);
                     add('</g>');
                     add(`<rect class="c-cream outline thin" x="${f(x)}" y="${f(bal)}" width="${w + 8}" height="3" />`);
-                    cone(tx, top, w, roof, pick(ROOFS), 12);
+                    cone(tx, top, w, roof, roofTone(false), 12);
                 },
             };
         },
@@ -1644,6 +1666,7 @@
         parts.length = 0;
         used.length = 0;
         tips.length = 0;
+        livery = { ...PALETTES[mix(seed, 0x61c88647) % PALETTES.length], seed, drawn: 0, odd: 1 + mix(seed, 0x1f123bb5) % 7 };
 
         // The column stands in the core, well clear of the station; the terrace runs from the
         // station to past it
@@ -1679,7 +1702,7 @@
         on(RAIL, () => {
             const usual = chance(0.85), kept = state;
             if (!usual) state = (seed ^ 0x3c6ef372) | 0;
-            const wt = int(26, 34), colour = pick(STEPS), runner = chance(0.4);
+            const wt = int(26, 34), colour = stepTone(), runner = chance(0.4);
             const lo = DOCK + PAVILION + 110, hi = tx1 - 60;
             const fits = (cx) => !(cx + 80 > colX && cx - 80 < colX + colW) && isFree(box(cx - 50, tTop - 14, cx + 50, H));
             let cx = null;
@@ -1709,14 +1732,14 @@
             const n1 = Math.floor((colW - 2 * margin - ledgeW) / sw);
             const start = dir > 0 ? colX + margin : colX + colW - margin;
             const top1 = { x: start + dir * n1 * sw, y: tTop - n1 * sh };
-            const colour = pick(STEPS);
+            const colour = stepTone();
             flight(start, tTop, n1, sw, sh, dir, colour, true);
             const l1 = [top1.x, top1.x + dir * ledgeW].sort((a, b) => a - b);
             ledge(l1[0], l1[1], top1.y, colour);
             let highest = top1.y - 14;
             if (n1 >= 5 && chance(0.55)) {
                 // the second flight starts on the inner end of the first ledge, the door on its outer end
-                const n2 = n1 - 2, colour2 = pick(STEPS);
+                const n2 = n1 - 2, colour2 = stepTone();
                 const top2 = { x: top1.x - dir * n2 * sw, y: top1.y - n2 * sh };
                 flight(top1.x, top1.y, n2, sw, sh, -dir, colour2, true);
                 const l2 = [top2.x, top2.x - dir * ledgeW].sort((a, b) => a - b);
@@ -1844,7 +1867,7 @@
             } else {
                 const low = tTop + int(10, 14), n = Math.round((low - tTop) / 5), foot = tx1 + n * 5;
                 on(WALL, () => terraceWall(tx1, W + 10, low));
-                on(SHRUBS, () => flight(foot, low, n, 5, (low - tTop) / n, -1, pick(STEPS)));
+                on(SHRUBS, () => flight(foot, low, n, 5, (low - tTop) / n, -1, stepTone()));
                 on(RAIL, () => balustrade(foot + 4, W + 10, low));
                 railEnd = tx1 - 10;
                 // its garden: a few shrubs, and sometimes a small building
@@ -1886,8 +1909,8 @@
             return {
                 w, h: w * rand(1.0, 1.7), onion: isOnion,
                 roof: w * rand(1.0, 1.8), needle: rand(5, 12),
-                roofColour: isOnion ? pick(DOMES) : pick(ROOFS),
-                wall: pick(WALLS),
+                roofColour: roofTone(isOnion),
+                wall: wallTone(),
             };
         };
 
@@ -2121,7 +2144,7 @@
         const highest = tips.filter((t) => t.y > 8).sort((a, b) => a.y - b.y).slice(0, 8);
         const flown = [];
         for (let k = Math.min(int(2, 4), highest.length); k > 0; k--) flown.push(highest.splice(int(0, highest.length - 1), 1)[0]);
-        pennants.innerHTML = flown.map((t) => `<svg class="pennant" viewBox="0 0 14 7" style="left: ${pct(t.x, W)}; top: ${pct(t.y, H)}; width: ${pct(14, W)}; animation-duration: ${(1.4 + Math.random()).toFixed(2)}s; animation-delay: -${(Math.random() * 2).toFixed(2)}s"><path class="${pick(FLAGS)} outline thin" filter="url(#gouache)" d="M0.5 0.5 L13 3.2 L0.5 6 Z" /></svg>`).join("")
+        pennants.innerHTML = flown.map((t) => `<svg class="pennant" viewBox="0 0 14 7" style="left: ${pct(t.x, W)}; top: ${pct(t.y, H)}; width: ${pct(14, W)}; animation-duration: ${(1.4 + Math.random()).toFixed(2)}s; animation-delay: -${(Math.random() * 2).toFixed(2)}s"><path class="${livery.roofs[2]} outline thin" filter="url(#gouache)" d="M0.5 0.5 L13 3.2 L0.5 6 Z" /></svg>`).join("")
             // at dusk and by night, a few fireflies over the gardens, drifting and glowing (.firefly)
             + gardens.sort(() => Math.random() - 0.5).slice(0, 4).map((g) => {
                 const x = g.x0 + Math.random() * (g.x1 - g.x0), y = g.y0 - 4 - Math.random() * 12;
