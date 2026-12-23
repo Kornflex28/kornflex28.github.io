@@ -2416,7 +2416,7 @@
         draw(live ? parseInt(randomId(), 36) >>> 0 : parseInt(id, 36) >>> 0);
     };
     // the night theme switched on or off while it is now: the same castle under the other sky
-    new MutationObserver(() => { if (live) draw(state >>> 0); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    new MutationObserver(() => { if (live) draw(livery.seed); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     // IDs fill the field's 7 characters: select it all on focus, so typing replaces it
     input.addEventListener("focus", () => setTimeout(() => input.select()));
