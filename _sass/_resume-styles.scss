@@ -91,7 +91,8 @@
   }
 
   // the stars, by night only, across the whole sky
-  > .stars {
+  > .stars,
+  > .constellation {
     display: none;
     inset: 0;
     width: 100%;
@@ -100,7 +101,24 @@
   }
 }
 
-:root[data-theme="night"] .clouds > .stars {
+// a constellation in a figure of mathematics (skyline.js)
+.constellation path {
+  fill: none;
+  stroke: #fff6dc;
+  stroke-width: .5;
+  opacity: .3;
+
+  &.bright { opacity: .65; }
+
+  &.guide {
+    stroke-width: .6;
+    stroke-linecap: round;
+    stroke-dasharray: .1 1.7;
+    opacity: .3;
+  }
+}
+
+:root[data-theme="night"] .clouds > :is(.stars, .constellation) {
   display: block;
 }
 
@@ -269,7 +287,8 @@
   to { transform: translateY(var(--tile)); }
 }
 
-.stars .twinkle {
+.stars .twinkle,
+.constellation .twinkle {
   animation: twinkle ease-in-out infinite alternate;
 }
 

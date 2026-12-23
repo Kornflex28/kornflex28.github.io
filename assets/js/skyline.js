@@ -28,8 +28,9 @@
     let seasonAsked = new URLSearchParams(location.search).get("season"), season = "summer";
     // Northern lights, by night, over one clear castle in four (?aurora=<kind> brings one)
     let auroraAsked = new URLSearchParams(location.search).get("aurora");
-    // The kind of clouds below the castle (?sea= brings one, see LOW)
-    let seaAsked = new URLSearchParams(location.search).get("sea");
+    // The kind of clouds below the castle, and the constellation (?sea=, ?figure= bring one, see
+    // LOW and CONSTELLATIONS)
+    let seaAsked = new URLSearchParams(location.search).get("sea"), figureAsked = new URLSearchParams(location.search).get("figure");
     const SEASONS = ["winter", "spring", "summer", "autumn"];
     // Rain falls on about one castle in eight that has no snow (?weather=rain brings it), with
     // a rainbow on one in two of them by day; mist lies at dawn on one castle in three, and on
@@ -1856,6 +1857,60 @@
         };
     };
 
+    // On some castles, by night, a constellation in the figure of a piece of mathematics, its lines
+    // and its stars (with a size of their own, or not), about 1 to each side of its middle:
+    const CONSTELLATIONS = {
+        // the Lorenz attractor, the two wings of chaos: one of the closed orbits it is woven of, seen
+        // where both wings open widest (along x = -y), and a star at the point each turns round
+        lorenz: () => {
+            const half = [], both = (points) => [...points, ...points.map(([u, v]) => [-u, v])];
+            let [x, y, z] = [4.3198, -4.3198, 32.0651];
+            for (let i = 0; i < 905; i++) {
+                if (i % 3 === 0) half.push([(x + y) / 34, (25 - z) / 24]);
+                x += 0.05 * (y - x);
+                y += 0.005 * (x * (28 - z) - y);
+                z += 0.005 * (x * y - 8 / 3 * z);
+            }
+            return { lines: [[...both(half), half[0]]], stars: both([[-0.5, -0.08], ...half.slice(-25).filter((_, i) => i % 5 === 0)]) };
+        },
+        // the golden spiral, through its squares
+        golden: () => {
+            const g = (Math.sqrt(5) - 1) / 2, lines = [], stars = [], spiral = [];
+            // (the rectangle left, its size, and the side its next square is cut from)
+            for (let [x, y, w, h, side] = [-1, -g, 2, 2 * g, 0], n = 0; n < 8; n++, side = (side + 1) % 4) {
+                const s = Math.min(w, h), from = Math.PI * (1 + side / 2);
+                const [sx, sy] = [side === 2 ? x + w - s : x, side === 3 ? y + h - s : y];
+                const [ox, oy] = [[sx + s, sy + s], [sx, sy + s], [sx, sy], [sx + s, sy]][side];
+                for (let k = 0; k <= 12; k++) spiral.push([ox + s * Math.cos(from + k * Math.PI / 24), oy + s * Math.sin(from + k * Math.PI / 24)]);
+                // (the next squares would be specks, only the spiral goes on)
+                if (n < 5) {
+                    lines.push([[sx, sy], [sx + s, sy], [sx + s, sy + s], [sx, sy + s], [sx, sy]]);
+                    stars.push([ox + s * Math.cos(from), oy + s * Math.sin(from)], [ox + s * Math.cos(from + Math.PI / 4), oy + s * Math.sin(from + Math.PI / 4)]);
+                }
+                if (side === 0) [x, w] = [x + s, w - s];
+                else if (side === 1) [y, h] = [y + s, h - s];
+                else if (side === 2) w -= s;
+                else h -= s;
+            }
+            return { lines, bright: spiral, stars };
+        },
+        // the tesseract, a cube in four dimensions: seen from the fourth, a cube within a cube, each
+        // corner tied to its own, its near stars the bigger ones
+        tesseract: () => {
+            const [a, b] = [0.525, 0.2], stars = Array.from({ length: 16 }, (_, i) => {
+                const [x, y, z, w] = [0, 1, 2, 3].map((k) => (i >> k & 1 ? 1 : -1)), near = 1 / (2.6 - w);
+                return [near * (x * Math.cos(a) - z * Math.sin(a)), near * (y * Math.cos(b) - (x * Math.sin(a) + z * Math.cos(a)) * Math.sin(b)), 2 * near];
+            });
+            return { lines: stars.flatMap((p, i) => [1, 2, 4, 8].filter((bit) => !(i & bit)).map((bit) => [p, stars[i | bit]])), stars };
+        },
+    };
+    const constellation = (name, cx, cy, r) => {
+        const { lines, bright, stars } = CONSTELLATIONS[name]();
+        const at = ([x, y]) => `${(cx + r * x).toFixed(2)} ${(cy + r * y).toFixed(2)}`, path = (points) => `M${points.map(at).join("L")}`;
+        return `<svg class="constellation" viewBox="0 0 ${W} ${H}"><path d="${lines.map(path).join("")}"${bright ? ' class="guide"' : ""} />${bright ? `<path class="bright" d="${path(bright)}" />` : ""}`
+            + stars.map((p, i) => `<circle${i % 3 ? "" : ` class="twinkle" style="animation-duration: ${(2 + Math.random() * 4).toFixed(1)}s; animation-delay: -${(Math.random() * 6).toFixed(1)}s"`} cx="${at(p).replace(" ", '" cy="')}" r="${p[2] ?? [1.3, 0.7, 0.9][i % 3]}" />`).join("") + "</svg>";
+    };
+
     // a cloud's pieces, each painted once in a picture of its own, swelling and shifting a little
     // at its own slow pace (--dx, --dy, --s), the base least and never lower: the cloud's
     // outline changes as it goes, and only the pieces move, never painted again
@@ -2459,13 +2514,6 @@
             + '<defs><radialGradient id="sun-halo"><stop offset="0.3" class="sun-light" stop-opacity="0.55" /><stop offset="1" class="sun-light" stop-opacity="0" /></radialGradient></defs>'
             + `<circle class="sun-halo" cx="${f(sx)}" cy="${f(sy)}" r="${3 * sr}" fill="url(#sun-halo)" /><circle class="sun-disc" filter="url(#gouache)" cx="${f(sx)}" cy="${f(sy)}" r="${sr}" />`
             + `<circle class="moon-dark" cx="${f(sx)}" cy="${f(sy)}" r="${sr}" /><path class="moon-lit" filter="url(#gouache)" d="${moonLit(sx, sy, sr, tonight)}" /></svg>`;
-        // by night, stars across the upper sky, a few of them twinkling (.stars)
-        const stars = Array.from({ length: 34 }, () => {
-            const twinkle = Math.random() < 0.4
-                ? ` class="twinkle" style="animation-duration: ${(2 + Math.random() * 4).toFixed(1)}s; animation-delay: -${(Math.random() * 6).toFixed(1)}s"`
-                : "";
-            return `<circle${twinkle} cx="${f(Math.random() * W)}" cy="${f(Math.random() * H * 0.55)}" r="${f(0.5 + Math.random() * 0.7)}" />`;
-        }).join("");
         // the wind blows one way or the other, as each castle has it (its seed, apart from the
         // drawing's draws): the clouds cross with it, the pennants and the town's smoke go with it
         // (data-wind)
@@ -2475,7 +2523,33 @@
         // the clouds take on the light of the aurora behind them (theme)
         if (auroraKind) document.documentElement.dataset.aurora = auroraKind;
         else delete document.documentElement.dataset.aurora;
-        clouds.innerHTML = `<svg class="stars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${stars}</svg>` + (auroraKind ? aurora(auroraKind) : "") + sun + [...(raining ? [] : sky), ...sea.behind].map((c) => drifting(c)).join("");
+        // the constellation: in a clear sky, clear of the castle, of the moon and of the theme's
+        // toggle, best where phones show it too
+        let figure = "", centre = null;
+        const named = Object.hasOwn(CONSTELLATIONS, figureAsked) ? figureAsked : null;
+        if (named || (!auroraKind && !raining && lot(0x4c957f2d, 2))) {
+            const kept = state;
+            state = mix(seed, 0x5f356495) | 0;
+            const name = named ?? pick(Object.keys(CONSTELLATIONS)), moons = [onCourse(COURSE, spot[0]), onCourse(NARROW, spot[1]), onCourse(PRESSED, spot[2])];
+            for (let i = 0; i < 160 && !figure; i++) {
+                const r = rand(33, 45), cx = i < 110 ? rand(60, 650) : rand(740, 850), cy = rand(r + 12, 150), b = box(cx - r - 6, cy - r - 4, cx + r + 6, cy + r + 4);
+                if (!drawn.some((o) => hits(o, b)) && moons.every(([mx, my]) => Math.hypot(mx - cx, my - cy) > r + 1.8 * moment.r)) {
+                    figure = constellation(name, cx, cy, r);
+                    centre = [cx, cy, r];
+                }
+            }
+            state = kept;
+        }
+        // by night, stars across the upper sky, a few of them twinkling, none among the
+        // constellation's own (.stars)
+        const stars = Array.from({ length: 34 }, () => {
+            const twinkle = Math.random() < 0.4
+                ? ` class="twinkle" style="animation-duration: ${(2 + Math.random() * 4).toFixed(1)}s; animation-delay: -${(Math.random() * 6).toFixed(1)}s"`
+                : "";
+            const x = Math.random() * W, y = Math.random() * H * 0.55;
+            return centre && Math.hypot(x - centre[0], y - centre[1]) < centre[2] + 6 ? "" : `<circle${twinkle} cx="${f(x)}" cy="${f(y)}" r="${f(0.5 + Math.random() * 0.7)}" />`;
+        }).join("");
+        clouds.innerHTML = `<svg class="stars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${stars}</svg>` + figure + (auroraKind ? aurora(auroraKind) : "") + sun + [...(raining ? [] : sky), ...sea.behind].map((c) => drifting(c)).join("");
         // after the rain, on one rainy castle in two, a rainbow behind it, on the side away from
         // the sun (by day only: .rainbow)
         if (raining && lot(0x68e31da4, 2)) {
@@ -2782,7 +2856,7 @@
         const id = input.value.trim().toLowerCase();
         input.setAttribute("aria-invalid", String(!ID.test(id)));
         if (!ID.test(id)) return;
-        weatherAsked = seasonAsked = auroraAsked = seaAsked = null;
+        weatherAsked = seasonAsked = auroraAsked = seaAsked = figureAsked = null;
         show(id);
         history.replaceState(null, "", `?castle=${id}${location.hash}`);
     });
