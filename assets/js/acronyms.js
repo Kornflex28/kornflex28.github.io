@@ -1,0 +1,1 @@
+document.querySelectorAll("abbr[title]").forEach(e=>{e.tabIndex=0,e.addEventListener("click",()=>e.classList.toggle("is-open")),e.addEventListener("keydown",t=>{t.key!=="Enter"&&t.key!==" "||(t.preventDefault(),e.classList.toggle("is-open"))})});

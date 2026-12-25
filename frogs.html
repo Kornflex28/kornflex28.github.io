@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <!-- asset addresses carry the build time, so browsers never keep a stale copy -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+
+    <link rel="stylesheet" href="/css/frogs.css?v=b2170862a4">
+    <!-- Begin Jekyll SEO tag v2.9.1 -->
+<title>Generative frogs | Louis Chauvet</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="Generative frogs" />
+<meta property="og:locale" content="en" />
+<meta name="description" content="Generate a frog, drawn at random with its own name, skin colour and accessories. A small p5.js generator by Louis Chauvet." />
+<meta name="twitter:description" property="og:description" content="Generate a frog, drawn at random with its own name, skin colour and accessories. A small p5.js generator by Louis Chauvet." />
+<link rel="canonical" href="https://touchevisual.dev/frogs" />
+<meta property="og:url" content="https://touchevisual.dev/frogs" />
+<meta property="og:site_name" content="Louis Chauvet" />
+<meta property="og:image" content="https://touchevisual.dev/images/social-card.jpg" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:alt" content="Louis Chauvet, in front of a castle of turrets and terraces" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://touchevisual.dev/images/social-card.jpg" />
+<meta name="twitter:image:alt" content="Louis Chauvet, in front of a castle of turrets and terraces" />
+<meta name="twitter:title" content="Generative frogs" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","description":"Generate a frog, drawn at random with its own name, skin colour and accessories. A small p5.js generator by Louis Chauvet.","headline":"Generative frogs","image":{"width":1200,"height":630,"alt":"Louis Chauvet, in front of a castle of turrets and terraces","url":"https://touchevisual.dev/images/social-card.jpg","@type":"imageObject"},"url":"https://touchevisual.dev/frogs"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <!-- A small bird as the site's icon; a PNG for home screens -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+    <script src="/assets/js/theme.js?v=588afdf175"></script>
+    <script src="/assets/js/libraries/p5.min.js?v=b293fb1eb7"></script>
+    <script src="/assets/js/libraries/frog.utils.js?v=184300169a"></script>
+    <script src="/assets/js/libraries/frog.namegen.js?v=d8c63ca38a"></script>
+    <script src="/assets/js/libraries/ntc.js?v=e551a22d1f"></script>
+    <script src="/assets/js/frogs.js?v=bd061b52a7"></script>
+
+</head>
+
+<body>
+    <div class="tower frog-page">
+        <header class="frog-head">
+            <a href="/">Back to the tower</a>
+            <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to night">
+  <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+  </svg>
+  <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="4.5" />
+    <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="12" y1="2" x2="12" y2="4.5" />
+      <line x1="12" y1="19.5" x2="12" y2="22" />
+      <line x1="2" y1="12" x2="4.5" y2="12" />
+      <line x1="19.5" y1="12" x2="22" y2="12" />
+      <line x1="4.9" y1="4.9" x2="6.7" y2="6.7" />
+      <line x1="17.3" y1="17.3" x2="19.1" y2="19.1" />
+      <line x1="4.9" y1="19.1" x2="6.7" y2="17.3" />
+      <line x1="17.3" y1="6.7" x2="19.1" y2="4.9" />
+    </g>
+  </svg>
+</button>
+
+            <div>
+                <h1 class="frog-name"></h1>
+                <p class="frog-made">A frog generator made in <time datetime="2021-02">February 2021</time>.</p>
+                <p class="frog-made">Maybe yours will be a prophetess, like the frogs of <a href="https://tieboudieun.itch.io/catastrophecy" target="_blank" rel="noopener">Catastrophecy</a>.</p>
+            </div>
+            <button class="button" id="btn-generate">Generate a new frog</button>
+        </header>
+        <div id="frog-sketch" class="frog"></div>
+        <button class="button" id="btn-save" style="display: none;">Keep this frog</button>
+        <section class="frog-desc">
+            <h2 class="frog-desc-title"></h2>
+            <div class="frog-desc-text"></div>
+        </section>
+    </div>
+</body>
+
+</html>

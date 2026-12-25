@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <!-- asset addresses carry the build time, so browsers never keep a stale copy -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/css/castles.css?v=d52b647de8">
+    <!-- Begin Jekyll SEO tag v2.9.1 -->
+<title>Castles | Louis Chauvet</title>
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="Castles" />
+<meta property="og:locale" content="en" />
+<meta name="description" content="Castles drawn at random by Louis Chauvet’s resume site, photographed at its last publication. Each one opens the resume under it." />
+<meta name="twitter:description" property="og:description" content="Castles drawn at random by Louis Chauvet’s resume site, photographed at its last publication. Each one opens the resume under it." />
+<link rel="canonical" href="https://touchevisual.dev/castles/" />
+<meta property="og:url" content="https://touchevisual.dev/castles/" />
+<meta property="og:site_name" content="Louis Chauvet" />
+<meta property="og:image" content="https://touchevisual.dev/images/social-card.jpg" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:alt" content="Louis Chauvet, in front of a castle of turrets and terraces" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://touchevisual.dev/images/social-card.jpg" />
+<meta name="twitter:image:alt" content="Louis Chauvet, in front of a castle of turrets and terraces" />
+<meta name="twitter:title" content="Castles" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","description":"Castles drawn at random by Louis Chauvet’s resume site, photographed at its last publication. Each one opens the resume under it.","headline":"Castles","image":{"width":1200,"height":630,"alt":"Louis Chauvet, in front of a castle of turrets and terraces","url":"https://touchevisual.dev/images/social-card.jpg","@type":"imageObject"},"url":"https://touchevisual.dev/castles/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <!-- A small bird as the site's icon; a PNG for home screens -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+    <script src="/assets/js/theme.js?v=588afdf175"></script>
+</head>
+
+<body>
+    <!-- A gallery of castles: the publication draws a few dozen at random and photographs them
+         (.github/scripts/gallery.py), each one leading to the resume under it -->
+    <main class="gallery">
+        <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to night">
+  <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+  </svg>
+  <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="4.5" />
+    <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="12" y1="2" x2="12" y2="4.5" />
+      <line x1="12" y1="19.5" x2="12" y2="22" />
+      <line x1="2" y1="12" x2="4.5" y2="12" />
+      <line x1="19.5" y1="12" x2="22" y2="12" />
+      <line x1="4.9" y1="4.9" x2="6.7" y2="6.7" />
+      <line x1="17.3" y1="17.3" x2="19.1" y2="19.1" />
+      <line x1="4.9" y1="19.1" x2="6.7" y2="17.3" />
+      <line x1="17.3" y1="6.7" x2="19.1" y2="4.9" />
+    </g>
+  </svg>
+</button>
+
+        <h1>Castles</h1>
+        <p class="lead">Some of the castles the site draws, photographed at its last publication. Each one opens the resume under it.</p>
+        <ul class="castles"></ul>
+        <p class="none" hidden>No castles yet: they are photographed when the site is published.</p>
+        <a href="/" class="button">Back to the tower</a>
+    </main>
+    <script>
+        fetch("castles.json").then((reply) => reply.json()).then(({ castles }) => {
+            document.querySelector(".castles").innerHTML = castles.map((id) => `<li><a href="/?castle=${id}">`
+                + `<img src="${id}.webp" alt="Castle ${id}" width="714" height="203" loading="lazy"><span>${id}</span></a></li>`).join("");
+        }).catch(() => { document.querySelector(".none").hidden = false; });
+    </script>
+</body>
+
+</html>

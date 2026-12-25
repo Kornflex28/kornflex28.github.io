@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+
+<!-- The picture shown when a link to the site is shared (1200 x 630): a castle drawn at random
+     each time. The deployment photographs this page into images/social-card.jpg (see
+     .github/workflows/pages.yml); the copy in the repository is the one used until then. -->
+<html lang="en">
+
+<head>
+    <!-- asset addresses carry the build time, so browsers never keep a stale copy -->
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+    <title>Link preview card</title>
+    <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/css/resume.css?v=faa7b32562">
+    <style>
+        html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+        body { background: var(--paper) linear-gradient(var(--sky), var(--sky-low) 280px, var(--paper) 630px) no-repeat; }
+        .card { position: relative; width: 1200px; height: 630px; }
+        .card .castle { position: absolute; top: 0; left: 0; width: 1200px; overflow: hidden; }
+        .card .skyline, .card .clouds, .card .pennants { width: 1200px !important; margin: 0 !important; left: 0 !important; }
+        .card .castle-id, .card .bird { display: none; }
+        .rail { position: absolute; width: 2px; background: var(--ink); }
+        .cab { position: absolute; z-index: 3; }
+        .cab svg { display: block; width: 100%; height: auto; }
+        .text { position: absolute; top: 372px; right: 96px; left: 96px; }
+        .text h1 { margin: 0; font-size: 76px; line-height: 1.1; letter-spacing: -.01em; }
+        .text p { margin: 14px 0 0; font-size: 28px; color: var(--ink-soft); }
+        .text .url { margin-top: 26px; font-size: 24px; font-weight: 700; color: var(--brick); }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="castle"><svg class="skyline" viewBox="0 0 952 270" aria-hidden="true"></svg></div>
+        <span class="rail"></span>
+        <span class="cab"><!-- Round elevator capsule, hanging from the shaft that is its cable (elevator.js): original
+     minimal drawing, shaded as a cylinder and painted with the same gouache-like texture as
+     the castle (skyline.js) -->
+<svg class="cabin-icon" viewBox="0 4 28 42" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="cabin-shade">
+      <stop offset="0" class="shade-dark" stop-opacity="0.22" />
+      <stop offset="0.28" class="shade-light" stop-opacity="0.35" />
+      <stop offset="0.5" class="shade-light" stop-opacity="0" />
+      <stop offset="0.52" class="shade-dark" stop-opacity="0" />
+      <stop offset="1" class="shade-dark" stop-opacity="0.45" />
+    </linearGradient>
+    <radialGradient id="cabin-glass" cx="0.36" cy="0.3" r="0.8">
+      <stop offset="0" class="shade-light" stop-opacity="0.6" />
+      <stop offset="0.45" class="shade-light" stop-opacity="0" />
+      <stop offset="0.5" class="shade-dark" stop-opacity="0" />
+      <stop offset="1" class="shade-dark" stop-opacity="0.35" />
+    </radialGradient>
+    <radialGradient id="cabin-light">
+      <stop offset="0" class="glow" stop-opacity="0.8" />
+      <stop offset="1" class="glow" stop-opacity="0" />
+    </radialGradient>
+    <filter id="cabin-gouache" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.7 0.35" numOctaves="3" seed="7" result="fine" />
+      <feColorMatrix in="fine" type="saturate" values="0" result="grey" />
+      <feComponentTransfer in="grey" result="mottle">
+        <feFuncR type="linear" slope="0.7" intercept="0.56" />
+        <feFuncG type="linear" slope="0.7" intercept="0.56" />
+        <feFuncB type="linear" slope="0.7" intercept="0.56" />
+        <feFuncA type="linear" slope="0" intercept="1" />
+      </feComponentTransfer>
+      <feComposite in="SourceGraphic" in2="mottle" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" />
+    </filter>
+  </defs>
+  <g class="outline thin" filter="url(#cabin-gouache)">
+    <path class="c-slate" d="M3 30 L0.5 38 V41 L4.5 37 Z" />
+    <path class="c-slate" d="M25 30 L27.5 38 V41 L23.5 37 Z" />
+    <path class="c-slate" d="M14 5 C6 5 4 13 4 21 V30 C4 37 9 41 14 44 C19 41 24 37 24 30 V21 C24 13 22 5 14 5 Z" />
+    <path class="shade" fill="url(#cabin-shade)" stroke="none" d="M14 5 C6 5 4 13 4 21 V30 C4 37 9 41 14 44 C19 41 24 37 24 30 V21 C24 13 22 5 14 5 Z" />
+    <path class="cabin-snow" d="M5.1 13.6 C6.4 7.2 9.4 5 14 5 C18.6 5 21.6 7.2 22.9 13.6 C20.6 11.8 17.8 12.6 14 11.3 C10.2 12.6 7.4 11.8 5.1 13.6 Z" />
+    <circle class="porthole-glow" fill="url(#cabin-light)" stroke="none" cx="14" cy="21" r="9" />
+    <circle class="c-cream porthole" cx="14" cy="21" r="5" />
+    <circle class="shade" fill="url(#cabin-glass)" stroke="none" cx="14" cy="21" r="5" />
+    <circle class="c-red" cx="14" cy="21" r="2.25" />
+  </g>
+</svg>
+</span>
+        <div class="text">
+            <h1>Louis Chauvet</h1>
+            <p>Research Engineer &mdash; Head of Space Magnetometry Data Processing at IPGP</p>
+            <p class="url">touchevisual.dev</p>
+        </div>
+    </div>
+    <script src="/assets/js/skyline.js?v=461f922d42"></script>
+    <script>
+        // the cabin docked in the pavilion, and its rail from the pulley down to the ground
+        const svg = document.querySelector(".skyline"), box = svg.getBoundingClientRect();
+        const unit = box.width / svg.viewBox.baseVal.width, x = box.width * svg.dataset.dockX;
+        const cab = document.querySelector(".cab"), rail = document.querySelector(".rail");
+        cab.style.width = `${25.6 * unit}px`;
+        cab.style.left = `${x - 12.8 * unit}px`;
+        cab.style.top = `${box.height * svg.dataset.dock - cab.offsetHeight}px`;
+        rail.style.left = `${x - 1}px`;
+        rail.style.top = `${box.height * svg.dataset.pulley}px`;
+        rail.style.height = `${box.height * (1 - svg.dataset.pulley)}px`;
+    </script>
+</body>
+
+</html>
